@@ -283,13 +283,46 @@ Se valoraron. Quedan descartadas **para esta web**, no en general:
   No se pueden generar desde aquí, así que haría falta que alguien los diseñara a mano.
 - **Lottie** necesita animaciones ya hechas; las de la biblioteca pública tienen cada una su
   licencia y ninguna habla de tarifas, plazos ni facturas de esta casa.
-- **Motion** sí vale sin React y es la única que volvería a mirar, pero pesa más que todas las
-  escenas juntas y lo que hace aquí lo hacen cuatro reglas de CSS.
+- **Motion** sí vale sin React y era la única que merecía una segunda mirada. Se le dio, el
+  3 de diciembre de 2026, y se retiró el mismo día: ver abajo.
 
 Las cinco escenas juntas son **24 KB** sin comprimir: 15 de guion y 9 de estilos. Un runtime
 de animación solo empieza por encima de los 50, y React con React Flow pasa de 200 antes de
 dibujar nada. Y lo que de verdad importa: el contenido de las escenas es nuestro, con
 nuestras tarifas y nuestros plazos. Eso es lo que hace que una demostración venda.
+
+### Motion: probado y retirado (3 de diciembre de 2026)
+
+No se quedó en una estimación. Se integró de verdad en la página de automatización —la
+variante «mini» de Motion 14.14.0, MIT, servida desde el propio dominio porque la política
+de contenido no admite guiones de un CDN— y se animaron dos cosas: la entrada del panel al
+cambiar de pestaña, con los pasos del recorrido en cascada, y las fichas que aparecen al
+ampliar el catálogo.
+
+Funcionaba. Y aun así se retiró, porque los números no lo justifican:
+
+| | gzip |
+|---|---|
+| `motion-mini.js` | 13.489 bytes |
+| `animaciones.js` (el enganche) | 2.087 bytes |
+| JavaScript de la página | 34.412 → 49.988 (**+45 %**) |
+| La página entera | ~72 KB → ~87 KB (**+21 %**) |
+
+Quince kilobytes por dos cascadas que el visitante ve, con suerte, una vez. La página ya
+tiene una transición de 0,4 s en CSS al cambiar de pestaña, que cuesta cero y se nota casi
+lo mismo.
+
+**Lo que sí merece la pena conservar de aquel intento**, y queda hecho: los paneles de los
+agentes llevaban la clase `.reveal`, que deja un bloque a opacidad 0 hasta que el observador
+lo ve al bajar por la página. Un panel escondido tras una pestaña no lo ve nunca, así que al
+abrir su pestaña habría quedado **invisible**. Se les quitó al integrar Motion y se queda
+quitado: un panel de pestaña no aparece «al bajar», aparece cuando se pulsa.
+
+**Si vuelve a plantearse**, que no debería sin un motivo nuevo: el enganche estaba montado
+para no romper nada —el módulo publicaba `window.vtAnim` y los guiones de siempre lo
+llamaban solo si existía— y esa forma es la correcta. Lo que falla no es el cómo, es el
+cuánto. Está en el historial, en el commit «Animar con Motion el cambio de pestaña y el
+catálogo».
 
 ### Si en algún momento se quiere Rive
 

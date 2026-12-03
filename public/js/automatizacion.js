@@ -58,17 +58,12 @@
       p.tabIndex = activa ? 0 : -1;
     });
 
-    var abierto = null;
     paneles.forEach(function (panel) {
-      var activo = panel.getAttribute("data-agente") === cual;
-      panel.classList.toggle("is-active", activo);
-      if (activo) abierto = panel;
+      panel.classList.toggle(
+        "is-active",
+        panel.getAttribute("data-agente") === cual
+      );
     });
-
-    // Si Motion está cargado, el panel entra con su recorrido en
-    // cascada. Si no lo está —o si el visitante ha pedido menos
-    // movimiento—, aparece y ya está. Nunca se queda esperando.
-    if (abierto && window.vtAnim) window.vtAnim.entrarPanel(abierto);
 
     if (o.foco) pestana.focus();
     return true;
