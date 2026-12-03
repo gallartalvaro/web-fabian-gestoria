@@ -61,6 +61,27 @@ a:hover { color: var(--color-accent); }
 
 h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.2; font-weight: 600; }
 
+/* Los titulares se reparten en lineas de ancho parecido en vez de
+   dejar una palabra sola en la ultima. Donde no se soporta, no pasa
+   nada: se reparten como siempre. */
+h1, h2, h3, h4 { text-wrap: balance; }
+p, li, dd, figcaption { text-wrap: pretty; }
+
+/* Lo que se pulsa:
+   · touch-action quita la espera de 300 ms con la que el movil se
+     guarda el derecho a interpretar un segundo toque como zoom;
+   · el destello al tocar se deja puesto a proposito y suave, en vez
+     de dejar el gris translucido de serie o quitarlo del todo y que
+     el dedo no reciba respuesta. */
+a, button, summary, label, select, [role="tab"], [role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0.04);
+}
+
+/* Las cifras, en cajas de la misma anchura: asi un contador que pasa
+   de 68 a 9 no mueve el texto que tiene al lado. */
+.casos__cuenta, .caso__num, .precio__num, .tarifa__num { font-variant-numeric: tabular-nums; }
+
 .container {
   width: min(var(--container), 100% - 2.5rem);
   margin-inline: auto;
@@ -1107,3 +1128,137 @@ html:not(.js) .puerta:first-child { display: grid; }
 /* El desplegable también tiene que poder marcarse en rojo: hasta ahora
    solo lo hacían input y textarea, y aquí la actividad es obligatoria. */
 .field select.is-invalid { border-color: #c0392b; background: #fdf3f2; }
+
+/* ============================================================
+   Panel de privacidad
+   No es una barra de cookies: esta web no pone ninguna. Es un
+   aviso discreto que no tapa el contenido, no bloquea la lectura
+   y no tiene botón trampa. Las dos opciones pesan lo mismo a la
+   vista, que es justo lo que la mayoría de los avisos no hacen.
+   ============================================================ */
+
+.footer__privacidad {
+  font: inherit;
+  font-size: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+}
+.footer__privacidad:hover { color: #e8c68d; }
+
+.privacidad {
+  position: fixed;
+  left: 1.2rem;
+  bottom: 1.2rem;
+  z-index: 60;
+  width: min(27rem, calc(100vw - 2.4rem));
+  padding: 1.5rem 1.6rem 1.3rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-top: 3px solid var(--color-accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.privacidad.is-visible { opacity: 1; transform: none; }
+
+.privacidad__titulo { font-size: 1.1rem; margin-bottom: 0.5rem; padding-right: 1.5rem; }
+.privacidad__texto {
+  font-size: 0.88rem;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+.privacidad__texto strong { font-weight: 600; color: var(--color-ink); }
+
+.privacidad__estado {
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--color-bg-alt);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  color: var(--color-ink);
+}
+
+.privacidad__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1.2rem;
+}
+.privacidad__botones .btn { font-size: 0.88rem; padding: 0.62rem 1.1rem; }
+
+.privacidad__pie {
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  color: var(--color-ink-soft);
+}
+.privacidad__pie a { color: var(--color-ink-soft); text-decoration: underline; }
+.privacidad__pie a:hover { color: var(--color-accent); }
+
+.privacidad__cerrar {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.7rem;
+  width: 2rem;
+  height: 2rem;
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  border: 0;
+  background: none;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  border-radius: 50%;
+}
+.privacidad__cerrar:hover { background: var(--color-bg-alt); color: var(--color-ink); }
+
+@media (max-width: 520px) {
+  .privacidad { left: 0.8rem; right: 0.8rem; bottom: 0.8rem; width: auto; }
+  .privacidad__botones .btn { flex: 1 1 100%; text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .privacidad { transition: none; opacity: 1; transform: none; }
+}
+
+/* Tabla de lo que se guarda en el navegador, en la página de
+   privacidad. Se lee mejor en una tabla que en una lista: son
+   cuatro columnas y la cuarta es la que todo el mundo busca. */
+.legal__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.4rem 0 1.6rem;
+  font-size: 0.92rem;
+}
+.legal__tabla th,
+.legal__tabla td {
+  border: 1px solid var(--color-line);
+  padding: 0.7rem 0.85rem;
+  text-align: left;
+  vertical-align: top;
+}
+.legal__tabla th { background: var(--color-bg-alt); font-weight: 600; }
+.legal__tabla code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86em;
+}
+.legal__boton {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.legal__boton:hover { color: var(--color-accent); }
+
+@media (max-width: 620px) {
+  .legal__tabla { font-size: 0.85rem; }
+  .legal__tabla th, .legal__tabla td { padding: 0.5rem 0.55rem; }
+}

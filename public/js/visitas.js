@@ -35,6 +35,17 @@
   var nav = window.navigator || {};
   if (nav.doNotTrack === "1" || window.doNotTrack === "1" || nav.msDoNotTrack === "1") return;
 
+  // Si el visitante ha dicho que no en el panel de privacidad, aquí
+  // se acaba todo: ni siquiera se envía la página vista. Se lee el
+  // dato en bruto en vez de llamar a privacidad.js para que el orden
+  // de carga no pueda convertir un "no" en un "sí".
+  try {
+    var elegido = JSON.parse(localStorage.getItem("vt-privacidad") || "null");
+    if (elegido && elegido.medir === false) return;
+  } catch (e) {
+    /* Sin almacenamiento no hay elección guardada: se sigue. */
+  }
+
   var host = window.location.hostname;
   if (!host || host === "localhost" || host === "127.0.0.1" || host === "[::1]") return;
   var entorno = host === "valentramites.com" || host === "www.valentramites.com" ? "produccion" : "pruebas";

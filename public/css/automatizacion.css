@@ -1191,3 +1191,257 @@
   .reveal.is-visible .flujo::before { animation: none; transform: none; }
   .demo__luz { animation: none; }
 }
+
+/* ============================================================
+   Añadidos: ficha de puesto, sillas vacías, catálogo de casos,
+   contraste antes/después y desglose de la cuota.
+   Nada de esto se anima: son bloques de lectura, y el visitante
+   que llega buscando "¿esto sirve para lo mío?" tiene que poder
+   leerlos sin esperar a ninguna transición.
+   ============================================================ */
+
+/* ----- Ficha de puesto de cada agente ----- */
+.puesto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--color-line);
+}
+.puesto > div {
+  padding: 0.95rem 1.1rem 0.95rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.puesto dt {
+  font-size: 0.72rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--color-accent);
+  margin-bottom: 0.3rem;
+}
+.puesto dd {
+  font-size: 0.9rem;
+  font-weight: 300;
+  color: var(--color-ink-soft);
+  line-height: 1.5;
+}
+
+/* ----- Las sillas que nadie ocupaba ----- */
+.sillas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 1.8rem;
+  margin-top: 2.4rem;
+}
+.silla {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-top: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  padding: 1.5rem 1.4rem;
+}
+.silla__eti {
+  font-size: 0.72rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+}
+.silla h3 { font-size: 1.12rem; margin: 0.45rem 0 0.6rem; }
+.silla p { font-size: 0.94rem; font-weight: 300; color: var(--color-ink-soft); }
+.silla__quien {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--color-line);
+  font-size: 0.86rem;
+  color: var(--color-ink);
+}
+
+/* ----- Catálogo de casos ----- */
+.casos__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 2rem 0 1rem;
+}
+.casos__chip {
+  font: inherit;
+  font-size: 0.86rem;
+  line-height: 1;
+  padding: 0.62rem 0.95rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.casos__chip:hover { border-color: var(--color-accent); }
+.casos__chip span {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-soft);
+  margin-left: 0.35rem;
+  font-size: 0.8rem;
+}
+.casos__chip[aria-pressed="true"] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: #fff;
+}
+.casos__chip[aria-pressed="true"] span { color: rgba(255, 255, 255, 0.7); }
+/* La pastilla sin casos para el sector elegido: se ve, se lee y
+   dice cero, pero no invita a pulsarla. Esconderla seria peor:
+   la fila de pastillas cambiaria de tamano a cada cambio de
+   sector y costaria encontrar la que se estaba mirando. */
+.casos__chip:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+.casos__chip:disabled:hover { border-color: var(--color-line); }
+
+.casos__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.casos__sector {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  color: var(--color-ink-soft);
+}
+.casos__sector select {
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--color-ink);
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+.casos__cuenta {
+  font-size: 0.86rem;
+  color: var(--color-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.casos__vacio {
+  margin-top: 2rem;
+  padding: 1.4rem;
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-sm);
+  font-size: 0.93rem;
+  color: var(--color-ink-soft);
+}
+
+.casos__lista {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.4rem 1.8rem;
+  margin-top: 1.9rem;
+}
+.caso {
+  display: grid;
+  grid-template-columns: 2.3rem 1fr;
+  gap: 0 0.7rem;
+  padding-bottom: 1.3rem;
+  border-bottom: 1px solid var(--color-line);
+  /* Son 68 fichas. El navegador no calcula la maquetacion de las
+     que estan fuera de la pantalla hasta que hacen falta, y la
+     altura declarada evita que la barra de desplazamiento salte
+     mientras baja. Ctrl+F las sigue encontrando. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 7.5rem;
+}
+.caso__num {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+  padding-top: 0.12rem;
+}
+.caso h3 { font-size: 1rem; line-height: 1.3; margin-bottom: 0.35rem; }
+.caso p:not(.caso__num) {
+  font-size: 0.9rem;
+  font-weight: 300;
+  color: var(--color-ink-soft);
+}
+.caso__agente {
+  margin-top: 0.55rem;
+  font-size: 0.74rem !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft) !important;
+}
+
+/* ----- Antes y después ----- */
+.contraste { list-style: none; margin-top: 2.2rem; }
+.contraste > li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 2rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.contraste > li:last-child { border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.contraste__eti {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+.contraste__a .contraste__eti { color: rgba(255, 255, 255, 0.45); }
+.contraste__b .contraste__eti { color: #e8c68d; }
+.contraste p:not(.contraste__eti) {
+  font-size: 0.95rem;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.82);
+}
+.contraste__a p:not(.contraste__eti) { color: rgba(255, 255, 255, 0.55); }
+
+/* ----- Qué entra en la cuota y qué no ----- */
+.incluye {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.8rem;
+  margin-top: 2.4rem;
+}
+.incluye h3 { font-size: 1.05rem; margin-bottom: 0.8rem; }
+.incluye ul { list-style: none; }
+.incluye li {
+  position: relative;
+  padding-left: 1.45rem;
+  margin-bottom: 0.55rem;
+  font-size: 0.93rem;
+  font-weight: 300;
+  color: var(--color-ink-soft);
+}
+.incluye li::before {
+  position: absolute;
+  left: 0;
+  top: -0.05rem;
+  font-weight: 600;
+}
+.incluye--si li::before { content: "+"; color: #2f7a52; }
+.incluye--no li::before { content: "−"; color: var(--color-accent); }
+.cuentas {
+  margin-top: 2.2rem;
+  padding: 1.3rem 1.5rem;
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+}
+.cuentas strong { font-weight: 600; }
+
+@media (max-width: 760px) {
+  .contraste > li { grid-template-columns: 1fr; gap: 1rem; }
+  .casos__barra { flex-direction: column; align-items: flex-start; }
+}

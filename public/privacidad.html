@@ -149,24 +149,58 @@
         reclamación ante la Agencia Española de Protección de Datos (www.aepd.es).
       </p>
 
-      <h2>Cookies y datos técnicos</h2>
+      <h2 id="cookies">Cookies y datos técnicos</h2>
       <p>
         <strong>Esta web no instala ninguna cookie</strong>, ni de analítica ni de publicidad, y no
-        emplea píxeles ni herramientas de seguimiento. Usa únicamente dos almacenamientos de
-        sesión en su propio navegador, que desaparecen al cerrar la pestaña:
+        emplea píxeles ni herramientas de seguimiento. Tampoco carga tipografías, mapas, vídeos ni
+        botones de redes sociales desde servidores ajenos: todo lo que compone esta página se sirve
+        desde nuestro propio dominio, de modo que su navegador no se comunica con terceros por el
+        hecho de visitarnos.
       </p>
-      <ul>
-        <li>
-          Las opciones que va marcando en el test, para no perder el progreso si navega a otra
-          página y vuelve.
-        </li>
-        <li>
-          La procedencia de su visita —la campaña o el sitio desde el que llegó—, que se adjunta
-          al formulario si finalmente nos escribe, para saber por qué canal nos conoció.
-        </li>
-      </ul>
       <p>
-        Esa información no sale de su dispositivo mientras no envíe un formulario.
+        Lo único que se guarda en su navegador es esto, y nada de ello viaja a ningún servidor:
+      </p>
+      <table class="legal__tabla">
+        <thead>
+          <tr><th>Qué</th><th>Dónde</th><th>Para qué</th><th>Cuánto dura</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>vt-privacidad</code></td>
+            <td>Almacenamiento local</td>
+            <td>Recordar si ha aceptado que se cuente su visita, para no volver a preguntárselo.</td>
+            <td>12 meses</td>
+          </tr>
+          <tr>
+            <td><code>vt-sesion</code></td>
+            <td>Almacenamiento de sesión</td>
+            <td>Saber si una página es la primera de su visita, para no contarle dos veces.</td>
+            <td>Hasta cerrar la pestaña</td>
+          </tr>
+          <tr>
+            <td>Progreso del test</td>
+            <td>Almacenamiento de sesión</td>
+            <td>No perder las opciones marcadas si navega a otra página y vuelve.</td>
+            <td>Hasta cerrar la pestaña</td>
+          </tr>
+          <tr>
+            <td>Procedencia de la visita</td>
+            <td>Almacenamiento de sesión</td>
+            <td>Saber por qué canal nos conoció, y solo si llega a enviarnos un formulario.</td>
+            <td>Hasta cerrar la pestaña</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Ninguno de ellos es una cookie ni permite seguirle entre sitios web. El primero guarda su
+        propia decisión y por eso, conforme al artículo 22.2 de la Ley de Servicios de la Sociedad
+        de la Información, está exento de consentimiento: existe precisamente para respetarla.
+      </p>
+      <p>
+        <strong>Puede cambiar de opinión cuando quiera</strong> desde el enlace «Privacidad y
+        medición» que hay al pie de cualquier página de esta web, o
+        <button class="legal__boton" type="button" onclick="window.vtPrivacidad &amp;&amp; window.vtPrivacidad.abrir()">abriendo
+        el panel aquí mismo</button>.
       </p>
 
       <h2>Medición de audiencia</h2>
@@ -252,6 +286,7 @@
 <script src="js/config.js"></script>
 <script src="js/main.js"></script>
 <script src="js/contacto.js"></script>
+<script src="js/privacidad.js"></script>
 <script src="js/visitas.js"></script>
 </body>
 </html>
