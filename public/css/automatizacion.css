@@ -231,7 +231,12 @@
 
 /* Con JS solo se ve el agente elegido; sin JS se ven los cinco. */
 .js .agente { display: none; }
-.js .agente.is-active { display: block; animation: panel-in 0.4s ease both; }
+/* La entrada del panel la anima Motion (js/animaciones.js). Aquí no
+   se pone ninguna animación a propósito: si las dos tocaran la
+   opacidad a la vez saldría un desvanecido turbio, y si Motion no
+   llega a cargarse el panel aparece de golpe, que es exactamente el
+   comportamiento que se quiere de reserva. */
+.js .agente.is-active { display: block; }
 .js .agente { padding-top: clamp(1.6rem, 3vw, 2.2rem); }
 .js .agente + .agente { border-top: 0; }
 /* El panel recibe el foco al llegar desde el índice; el recuadro del

@@ -145,8 +145,22 @@
   if (ampliar) {
     ampliar.hidden = false;
     ampliar.addEventListener("click", function () {
+      var antes = casos.filter(function (c) {
+        return c.hidden === false;
+      });
       ampliado = !ampliado;
       filtrar();
+
+      // Las que acaban de aparecer entran en cascada, si Motion está
+      // cargado. Si no, aparecen de golpe y no pasa nada.
+      if (ampliado && window.vtAnim) {
+        window.vtAnim.entrarFichas(
+          casos.filter(function (c) {
+            return c.hidden === false && antes.indexOf(c) === -1;
+          })
+        );
+      }
+
       if (!ampliado) {
         // Al plegar, el visitante se quedaría a mitad de la página
         // mirando una sección que ya no está: se le devuelve al

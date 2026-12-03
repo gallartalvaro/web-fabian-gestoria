@@ -382,7 +382,7 @@
       </div>
 
 
-      <article class="agente reveal is-active" id="agente-01" role="tabpanel"
+      <article class="agente is-active" id="agente-01" role="tabpanel"
                aria-labelledby="tab-agente-01" data-agente="01" tabindex="0">
         <div class="agente__cabecera">
           <p class="agente__num">01</p>
@@ -433,7 +433,7 @@
       </article>
 
       <!-- ===================== AGENTE 02 ===================== -->
-      <article class="agente reveal" id="agente-02" role="tabpanel"
+      <article class="agente" id="agente-02" role="tabpanel"
                aria-labelledby="tab-agente-02" data-agente="02" tabindex="0">
         <div class="agente__cabecera">
           <p class="agente__num">02</p>
@@ -483,7 +483,7 @@
       </article>
 
       <!-- ===================== AGENTE 03 ===================== -->
-      <article class="agente reveal" id="agente-03" role="tabpanel"
+      <article class="agente" id="agente-03" role="tabpanel"
                aria-labelledby="tab-agente-03" data-agente="03" tabindex="0">
         <div class="agente__cabecera">
           <p class="agente__num">03</p>
@@ -533,7 +533,7 @@
       </article>
 
       <!-- ===================== AGENTE 04 ===================== -->
-      <article class="agente reveal" id="agente-04" role="tabpanel"
+      <article class="agente" id="agente-04" role="tabpanel"
                aria-labelledby="tab-agente-04" data-agente="04" tabindex="0">
         <div class="agente__cabecera">
           <p class="agente__num">04</p>
@@ -583,7 +583,7 @@
       </article>
 
       <!-- ===================== AGENTE 05 ===================== -->
-      <article class="agente reveal" id="agente-05" role="tabpanel"
+      <article class="agente" id="agente-05" role="tabpanel"
                aria-labelledby="tab-agente-05" data-agente="05" tabindex="0">
         <div class="agente__cabecera">
           <p class="agente__num">05</p>
@@ -1598,6 +1598,12 @@
 <a class="to-top" href="#main" id="to-top" aria-label="Volver arriba">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
 </a>
+
+<!-- Motion, solo en esta página. Es un módulo, así que el navegador
+     lo descarga en paralelo y lo ejecuta al final, sin frenar nada de
+     lo que se ve. Los guiones de abajo lo usan si está; si no llega a
+     cargarse, la página funciona igual, sin las cascadas. -->
+<script type="module" src="js/animaciones.js"></script>
 
 <script src="js/config.js"></script>
 <script src="js/main.js"></script>
