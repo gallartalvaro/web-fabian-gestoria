@@ -2,26 +2,41 @@
  * ============================================================
  * Valentramites — Medición de visitas
  * ------------------------------------------------------------
- * Analítica propia, sin cookies y sin terceros. Vive en un
- * Worker aparte del receptor de contactos a propósito: si un día
- * esto se satura o falla, no puede llevarse por delante la
- * captación de clientes, que es lo que de verdad importa.
+ * Analítica propia, sin terceros. Vive en un Worker aparte del
+ * receptor de contactos a propósito: si un día esto se satura o
+ * falla, no puede llevarse por delante la captación de clientes,
+ * que es lo que de verdad importa.
  *
- * EN LA BASE DE DATOS NO HAY NINGÚN IDENTIFICADOR. Ni IP, ni
- * cookie, ni huella, ni identificador de sesión. Solo filas
- * agregadas con contadores. A partir de ellas es imposible
- * reconstruir el recorrido de una persona concreta, y esa es la
- * intención.
+ * SOLO MIDE A QUIEN HA DICHO QUE SÍ. El navegador no manda nada
+ * hasta que el visitante acepta en el panel; si elige «solo las
+ * necesarias», este Worker no recibe una sola petición suya.
  *
- * La IP se usa en tránsito: Cloudflare deduce el país y la IP se
- * descarta sin escribirse.
+ * EN LA BASE DE DATOS SIGUE SIN HABER NINGÚN IDENTIFICADOR. Ni
+ * IP, ni cookie, ni huella, ni identificador de sesión: solo
+ * filas agregadas con contadores. Para saber quién vuelve, el
+ * navegador del visitante guarda un número al azar y nos manda
+ * «esta es su tercera visita» — el número no sale de su equipo.
+ * De estas tablas no se puede reconstruir el recorrido de una
+ * persona concreta, y esa es la intención.
+ *
+ * La IP se usa en tránsito: Cloudflare deduce el país y la
+ * provincia, y la IP se descarta sin escribirse. La ciudad no se
+ * guarda: en un pueblo pequeño, ciudad más hora ya señala.
  *
  * Entradas (POST):
- *   /             página vista
- *   /contexto     navegador, sistema, idioma, campaña (1 por visita)
+ *   /             página vista y recorrido
+ *   /contexto     quién llega: navegador, sistema, pantalla,
+ *                 conexión, procedencia, provincia, recurrencia
+ *                 (una sola vez por visita)
  *   /clic         dónde se pulsa
  *   /lectura      hasta dónde se baja (25/50/75/100 %)
- *   /permanencia  cuánto se queda, por tramos
+ *   /permanencia  cuánto se queda, cuánto mirando, y si rebota
+ *   /seccion      qué secciones se leen de verdad
+ *   /rendimiento  lo rápido que va en el aparato de quien entra
+ *   /formulario   en qué casilla se abandona (nunca su contenido)
+ *   /friccion     clics rabiosos, clics muertos, copias
+ *   /filtro       qué filtros del catálogo se eligen
+ *   /fallo        errores de JavaScript y recursos que no cargan
  *   /evento       acción con nombre
  *
  * Salidas (GET, con clave):
@@ -97,7 +112,39 @@ export default {
 
     return new Response(null, { status: 204, headers: cors });
   },
+
+  // La politica de privacidad promete que los contadores se borran
+  // a los 14 meses. Una promesa asi no puede depender de que
+  // alguien se acuerde: se ejecuta sola cada madrugada.
+  //
+  // 14 meses y no 12 para que en enero se pueda seguir comparando
+  // con el enero anterior, que es justo cuando hace falta.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(purgar(env));
+  },
 };
+
+const MESES_QUE_SE_GUARDAN = 14;
+
+const TABLAS_CON_DIA = [
+  "visitas", "eventos", "clics", "lectura", "permanencia", "contexto",
+  "recorrido", "secciones", "rendimiento", "formularios", "friccion",
+  "fallos", "filtros", "tiempo",
+];
+
+async function purgar(env) {
+  const corte = new Date();
+  corte.setMonth(corte.getMonth() - MESES_QUE_SE_GUARDAN);
+  const limite = corte.toISOString().slice(0, 10);
+  for (const tabla of TABLAS_CON_DIA) {
+    try {
+      await env.DB.prepare(`DELETE FROM ${tabla} WHERE dia < ?1`).bind(limite).run();
+    } catch (e) {
+      // Si una tabla todavia no existe porque el esquema nuevo no
+      // se ha aplicado, no es motivo para dejar las demas sucias.
+    }
+  }
+}
 
 // ------------------------------------------------------------
 // Escritura
@@ -108,7 +155,50 @@ const ent = (v) => (v === "pruebas" ? "pruebas" : "produccion");
 async function escribir(camino, env, d, request) {
   switch (camino) {
     case "/contexto":
-      return guardarContexto(env, d);
+      return guardarContexto(env, d, request);
+    case "/seccion": {
+      const sec = corta(d.seccion, 40);
+      if (!sec) return;
+      return sumar(env, "secciones", ["dia", "ruta", "seccion", "entorno"], [
+        hoy(), limpiarRuta(d.ruta), sec, ent(d.entorno),
+      ]);
+    }
+    case "/filtro": {
+      const v = corta(d.valor, 40);
+      if (!v) return;
+      return sumar(env, "filtros", ["dia", "ruta", "clase", "valor", "entorno"], [
+        hoy(), limpiarRuta(d.ruta), corta(d.clase, 20) || "nd", v, ent(d.entorno),
+      ]);
+    }
+    case "/friccion": {
+      const t = corta(d.tipo, 24);
+      if (!t) return;
+      return sumar(env, "friccion", ["dia", "ruta", "tipo", "detalle", "entorno"], [
+        hoy(), limpiarRuta(d.ruta), t, corta(d.detalle, 60), ent(d.entorno),
+      ]);
+    }
+    case "/fallo": {
+      const m = corta(d.mensaje, 110);
+      if (!m) return;
+      return sumar(env, "fallos", ["dia", "ruta", "clase", "mensaje", "entorno"], [
+        hoy(), limpiarRuta(d.ruta), corta(d.clase, 20) || "nd", m, ent(d.entorno),
+      ]);
+    }
+    case "/formulario": {
+      const PASOS = ["empezado", "invalido", "abandonado", "enviado"];
+      if (!PASOS.includes(d.paso)) return;
+      // Al enviar, en lugar del nombre de una casilla se guarda
+      // cuántas visitas hicieron falta para llegar hasta aquí. Es
+      // el dato que dice si la web convence a la primera o si hace
+      // falta que la gente se lo piense una semana.
+      const campo =
+        d.paso === "enviado" ? recorridoHastaAqui(d.visita, d.dias) : corta(d.campo, 40);
+      return sumar(env, "formularios", ["dia", "form", "paso", "campo", "entorno"], [
+        hoy(), corta(d.form, 40) || "nd", d.paso, campo, ent(d.entorno),
+      ]);
+    }
+    case "/rendimiento":
+      return guardarRendimiento(env, d);
     case "/clic":
       return sumar(env, "clics", ["dia", "ruta", "elemento", "tipo", "entorno"], [
         hoy(), limpiarRuta(d.ruta), corta(d.elemento, 60) || "(sin texto)", tipoClic(d.tipo), ent(d.entorno),
@@ -123,9 +213,26 @@ async function escribir(camino, env, d, request) {
     case "/permanencia": {
       const TRAMOS = ["0-10s", "10-30s", "30-60s", "1-3min", "3min+"];
       if (!TRAMOS.includes(d.tramo)) return;
-      return sumar(env, "permanencia", ["dia", "ruta", "tramo", "entorno"], [
-        hoy(), limpiarRuta(d.ruta), d.tramo, ent(d.entorno),
+      const ruta = limpiarRuta(d.ruta);
+      const e = ent(d.entorno);
+      await sumar(env, "permanencia", ["dia", "ruta", "tramo", "entorno"], [
+        hoy(), ruta, d.tramo, e,
       ]);
+      // El tiempo con la pagina delante de verdad, que casi nunca
+      // es el mismo que el total.
+      if (TRAMOS.includes(d.activo)) {
+        await sumar(env, "tiempo", ["dia", "ruta", "tramo", "entorno"], [
+          hoy(), ruta, d.activo, e,
+        ]);
+      }
+      // Rebote del de verdad: se fue en menos de diez segundos sin
+      // haber bajado ni un cuarto de la pagina.
+      if (d.rebote) {
+        await sumar(env, "friccion", ["dia", "ruta", "tipo", "detalle", "entorno"], [
+          hoy(), ruta, "rebote", "", e,
+        ]);
+      }
+      return;
     }
     case "/evento": {
       const n = corta(d.nombre, 60);
@@ -171,15 +278,91 @@ async function guardarVisita(env, d, request) {
       d.primera ? 1 : 0
     )
     .run();
+
+  // El camino. "desde" vacio significa que esta es la puerta por
+  // la que se ha entrado: sin eso no se distingue la pagina de
+  // aterrizaje de una pagina cualquiera del medio.
+  await sumar(env, "recorrido", ["dia", "desde", "hasta", "entorno"], [
+    hoy(),
+    d.anterior ? limpiarRuta(d.anterior) : "(entrada)",
+    limpiarRuta(d.ruta),
+    ent(d.entorno),
+  ]);
 }
 
-async function guardarContexto(env, d) {
+// Cuántas visitas y cuántos días llevaba encima quien acaba de
+// escribirnos. Vale tanto para el contexto como para el formulario,
+// y por eso vive aquí y no dentro de ninguno de los dos.
+function tramoVisita(v) {
+  const n = Number(v) || 0;
+  if (!n) return "sin dato";
+  if (n <= 1) return "1.a visita";
+  if (n === 2) return "2.a visita";
+  return n <= 5 ? "3.a a 5.a" : "6.a o mas";
+}
+
+function tramoDias(v, dias) {
+  const n = Number(v) || 0;
+  const d = Number(dias) || 0;
+  if (n <= 1) return "";
+  if (d === 0) return "el mismo dia";
+  if (d <= 7) return "en la semana";
+  return d <= 30 ? "en el mes" : "mas de un mes";
+}
+
+function recorridoHastaAqui(v, dias) {
+  const t = tramoVisita(v);
+  const m = tramoDias(v, dias);
+  return m ? t + " · " + m : t;
+}
+
+// Las cinco medidas de velocidad, cada una con su tramo.
+async function guardarRendimiento(env, d) {
+  const ruta = limpiarRuta(d.ruta);
   const e = ent(d.entorno);
+  for (const metrica of ["ttfb", "carga", "lcp", "cls", "inp"]) {
+    const tramo = corta(d[metrica], 16);
+    if (!tramo || tramo === "nd") continue;
+    await sumar(env, "rendimiento", ["dia", "ruta", "metrica", "tramo", "entorno"], [
+      hoy(), ruta, metrica, tramo, e,
+    ]);
+  }
+}
+
+async function guardarContexto(env, d, request) {
+  const e = ent(d.entorno);
+  const cf = (request && request.cf) || {};
+
+  // Cuantas visitas lleva esta persona, en tramos. Lo calcula su
+  // propio navegador a partir de un numero al azar que no sale de
+  // ahi: aqui no llega quien es, solo si es nueva o si vuelve.
+  const recurrencia = tramoVisita(d.visita);
+
+  // Y cuanto tardo en volver desde la primera vez. Esto es lo que
+  // contesta "cuanto se lo piensa la gente antes de escribirnos".
+  const maduracion = tramoDias(d.visita, d.dias);
+
   const pares = [
     ["navegador", corta(d.navegador, 30)],
     ["sistema", corta(d.sistema, 30)],
     ["idioma", corta(d.idioma, 10)],
     ["campana", corta(d.campana, 40)],
+    ["pantalla", corta(d.pantalla, 24)],
+    ["conexion", corta(d.conexion, 10)],
+    ["tactil", corta(d.tactil, 4)],
+    ["fuente", corta(d.fuente, 40)],
+    ["entrada", texto(d.entrada) ? limpiarRuta(d.entrada) : ""],
+    ["medio", corta(d.medio, 30)],
+    ["origen", corta(d.origen, 30)],
+    ["pago", corta(d.pago, 20)],
+    ["recurrencia", recurrencia],
+    ["maduracion", maduracion],
+    // Donde esta quien entra. La provincia la deduce Cloudflare de
+    // la IP en transito; la IP no se registra en ningun sitio. No
+    // se guarda la ciudad: en un pueblo de trescientos habitantes
+    // la ciudad mas la hora ya empieza a senalar a alguien.
+    ["region", corta(cf.region, 40)],
+    ["zona", corta(d.zona, 40)],
   ];
   for (const [clase, valor] of pares) {
     if (!valor) continue;
@@ -288,6 +471,7 @@ async function resumen(env, f) {
   const [
     totales, totalesAnt, porDia, porHora, porRuta, entradas, porReferente,
     porPais, porDispositivo, contexto, clics, lectura, permanencia, eventos,
+    recorrido, secciones, rendimiento, formularios, friccion, fallos, filtrosUsados, tiempo,
   ] = await Promise.all([
     uno(`SELECT SUM(paginas) p, SUM(visitas) v FROM visitas WHERE @W`, V),
     uno(`SELECT SUM(paginas) p, SUM(visitas) v FROM visitas WHERE @W`, Vant),
@@ -303,6 +487,14 @@ async function resumen(env, f) {
     q(`SELECT profundidad, SUM(veces) veces FROM lectura WHERE @W GROUP BY profundidad ORDER BY profundidad`, O),
     q(`SELECT tramo, SUM(veces) veces FROM permanencia WHERE @W GROUP BY tramo`, O),
     q(`SELECT nombre, SUM(veces) veces FROM eventos WHERE @W GROUP BY nombre ORDER BY veces DESC LIMIT 30`, O),
+    q(`SELECT desde, hasta, SUM(veces) veces FROM recorrido WHERE @W GROUP BY desde, hasta ORDER BY veces DESC LIMIT 40`, O),
+    q(`SELECT ruta, seccion, SUM(veces) veces FROM secciones WHERE @W GROUP BY ruta, seccion ORDER BY veces DESC LIMIT 40`, O),
+    q(`SELECT metrica, tramo, SUM(veces) veces FROM rendimiento WHERE @W GROUP BY metrica, tramo ORDER BY metrica, veces DESC`, O),
+    q(`SELECT form, paso, campo, SUM(veces) veces FROM formularios WHERE @W GROUP BY form, paso, campo ORDER BY veces DESC LIMIT 40`, O),
+    q(`SELECT ruta, tipo, detalle, SUM(veces) veces FROM friccion WHERE @W GROUP BY ruta, tipo, detalle ORDER BY veces DESC LIMIT 40`, O),
+    q(`SELECT ruta, clase, mensaje, SUM(veces) veces FROM fallos WHERE @W GROUP BY ruta, clase, mensaje ORDER BY veces DESC LIMIT 25`, O),
+    q(`SELECT clase, valor, SUM(veces) veces FROM filtros WHERE @W GROUP BY clase, valor ORDER BY veces DESC LIMIT 30`, O),
+    q(`SELECT tramo, SUM(veces) veces FROM tiempo WHERE @W GROUP BY tramo`, O),
   ]);
 
   const r = (x) => x.results || [];
@@ -330,10 +522,30 @@ async function resumen(env, f) {
     sistemas: porClase("sistema"),
     idiomas: porClase("idioma"),
     campanas: porClase("campana"),
+    pantallas: porClase("pantalla"),
+    conexiones: porClase("conexion"),
+    tactiles: porClase("tactil"),
+    fuentes: porClase("fuente"),
+    aterrizajes: porClase("entrada"),
+    medios: porClase("medio"),
+    origenes: porClase("origen"),
+    pagos: porClase("pago"),
+    recurrencia: porClase("recurrencia"),
+    maduracion: porClase("maduracion"),
+    regiones: porClase("region"),
+    zonas: porClase("zona"),
     clics: r(clics),
     lectura: r(lectura),
     permanencia: r(permanencia),
     eventos: r(eventos),
+    recorrido: r(recorrido),
+    secciones: r(secciones),
+    rendimiento: r(rendimiento),
+    formularios: r(formularios),
+    friccion: r(friccion),
+    fallos: r(fallos),
+    filtrosUsados: r(filtrosUsados),
+    tiempo: r(tiempo),
   };
 }
 
@@ -384,6 +596,24 @@ function barras(filas, etiqueta, valor, vacio, sufijo) {
     "</table>"
   );
 }
+
+const NOMBRE_FRICCION = {
+  "clic-rabioso": "Tres clics seguidos en el mismo sitio",
+  "clic-muerto": "Clic en algo que parece un botón y no lo es",
+  rebote: "Se fue en menos de 10 s sin bajar",
+  "copia-telefono": "Copió el teléfono",
+  "copia-correo": "Copió el correo",
+  "copia-iban": "Copió un IBAN",
+  "copia-parrafo": "Copió un párrafo entero",
+};
+
+const NOMBRE_METRICA = {
+  ttfb: "Lo que tarda el servidor en contestar",
+  carga: "Hasta que la página se puede leer",
+  lcp: "Hasta que aparece lo más grande",
+  cls: "Cuánto se mueve el texto mientras carga",
+  inp: "Lo que tarda en responder a un dedo",
+};
 
 const caja = (titulo, contenido, ancha) =>
   `<section class="caja${ancha ? " ancha" : ""}"><h2>${esc(titulo)}</h2>${contenido}</section>`;
@@ -472,6 +702,8 @@ function panel(d, f, clave, rutas, paises) {
   .caja{background:var(--caja);border:1px solid var(--linea);border-radius:12px;padding:1.05rem 1.15rem}
   .caja h2{margin:0 0 .75rem;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--suave)}
   .ancha{grid-column:1/-1}
+  h2.seccion{grid-column:1/-1;margin:1.4rem 0 -.2rem;font-size:.95rem;font-weight:600;
+    color:var(--suave);border-top:1px solid var(--linea);padding-top:1.1rem}
   .cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:1.1rem}
   .cifra b{display:block;font-size:1.9rem;line-height:1.1}
   .cifra span{font-size:.78rem;color:var(--suave)}
@@ -607,14 +839,115 @@ function panel(d, f, clave, rutas, paises) {
   ${caja("Dónde pulsan · pestañas", barras(clicsPorTipo("pestana"), "elemento", "veces", "Sin datos."))}
   ${caja("Preguntas que despliegan", barras(clicsPorTipo("detalle"), "elemento", "veces", "Sin datos."))}
 
+  <h2 class="seccion">Quién vuelve</h2>
+  ${caja(
+    "Primera vez o ya nos conocía",
+    barras(d.recurrencia, "valor", "veces", "Sin datos todavía. Aparece en cuanto alguien vuelve una segunda vez.")
+  )}
+  ${caja(
+    "Cuánto tarda en volver",
+    barras(d.maduracion, "valor", "veces", "Sin datos. Mide los días entre la primera visita y esta."),
+  )}
+  ${caja("De dónde nos conocen", barras(d.fuentes, "valor", "veces", "Sin datos."))}
+  ${caja("Provincia", barras(d.regiones, "valor", "veces", "Sin datos. La deduce Cloudflare; la IP no se guarda."))}
+  ${caja("Origen y medio de la campaña", barras(d.origenes.concat(d.medios), "valor", "veces", "Ninguna visita con etiqueta utm_source o utm_medium."))}
+  ${caja("Clics de pago", barras(d.pagos, "valor", "veces", "Ninguna visita viene de un anuncio."))}
+  ${caja("Página de aterrizaje", barras(d.aterrizajes, "valor", "veces", "Sin datos."))}
+  ${caja("Huso horario", barras(d.zonas, "valor", "veces", "Sin datos."))}
+
+  <h2 class="seccion">El camino</h2>
+  ${caja(
+    "De qué página a qué página",
+    barras(
+      d.recorrido.map((x) => ({ paso: x.desde + "  →  " + x.hasta, veces: x.veces })),
+      "paso", "veces",
+      "Sin datos. Aparece en cuanto alguien visita dos páginas seguidas."
+    ),
+    true
+  )}
+  ${caja(
+    "Secciones que se leen de verdad",
+    barras(
+      d.secciones.map((x) => ({ et: x.ruta + " · #" + x.seccion, veces: x.veces })),
+      "et", "veces",
+      "Sin datos. Cuenta la sección que se queda dos segundos a la vista."
+    ),
+    true
+  )}
+  ${caja(
+    "Tiempo mirando la pantalla",
+    barras(d.tiempo, "tramo", "veces", "Sin datos."),
+  )}
+  ${caja(
+    "Filtros del catálogo",
+    barras(
+      d.filtrosUsados.map((x) => ({ et: x.clase + ": " + x.valor, veces: x.veces })),
+      "et", "veces",
+      "Nadie ha filtrado el catálogo de automatización todavía."
+    )
+  )}
+
+  <h2 class="seccion">Dónde se atasca</h2>
+  ${caja(
+    "El formulario, paso a paso",
+    barras(
+      d.formularios.map((x) => ({
+        et: x.form + " · " + x.paso + (x.campo ? " · " + x.campo : ""),
+        veces: x.veces,
+      })),
+      "et", "veces",
+      "Nadie ha tocado un formulario en este periodo."
+    ),
+    true
+  )}
+  ${caja(
+    "Fricción",
+    barras(
+      d.friccion.map((x) => ({
+        et: (NOMBRE_FRICCION[x.tipo] || x.tipo) + " · " + x.ruta + (x.detalle ? " · " + x.detalle : ""),
+        veces: x.veces,
+      })),
+      "et", "veces",
+      "Nada. Ni un clic repetido ni un rebote: raro y buena señal."
+    ),
+    true
+  )}
+  ${caja(
+    "Errores",
+    barras(
+      d.fallos.map((x) => ({ et: x.clase + " · " + x.mensaje + "  (" + x.ruta + ")", veces: x.veces })),
+      "et", "veces",
+      "Ninguno. Así debe estar."
+    ),
+    true
+  )}
+
+  <h2 class="seccion">Lo rápido que va de verdad</h2>
+  ${["ttfb", "carga", "lcp", "cls", "inp"]
+    .map((m) =>
+      caja(
+        NOMBRE_METRICA[m],
+        barras(d.rendimiento.filter((x) => x.metrica === m), "tramo", "veces", "Sin datos.")
+      )
+    )
+    .join("")}
+
+  <h2 class="seccion">Con qué entran</h2>
+  ${caja("Tamaño de pantalla", barras(d.pantallas, "valor", "veces", "Sin datos."))}
+  ${caja("Calidad de la conexión", barras(d.conexiones, "valor", "veces", "Sin datos."))}
+  ${caja("Pantalla táctil", barras(d.tactiles, "valor", "veces", "Sin datos."))}
+
 </div>
 
 <p class="pie">
-  <strong>No se guarda ninguna IP, ninguna cookie ni ningún identificador.</strong> La base de datos solo
-  contiene contadores agregados, así que no se puede reconstruir el recorrido de una persona concreta.
-  Por el mismo motivo no hay «visitantes nuevos frente a recurrentes»: saber si alguien ya había venido
-  exigiría dejarle algo guardado en el navegador de un día para otro, y eso es justo lo que esta web
-  promete no hacer.<br>
+  <strong>Aquí solo está quien ha aceptado.</strong> De quien elige «solo las necesarias» no llega
+  absolutamente nada, ni la página vista: estas cifras son siempre menores que el tráfico real y no
+  sirven para medir el crecimiento en términos absolutos, sino para comparar unas páginas con otras.<br>
+  <strong>No se guarda ninguna IP ni ningún identificador en esta base.</strong> Solo contadores
+  agregados, así que no se puede reconstruir el recorrido de una persona concreta. «Quién vuelve»
+  funciona porque el navegador del visitante guarda un número al azar y nos dice por qué número de
+  visita va; el número nunca se envía. La provincia la deduce Cloudflare de la IP en tránsito y la IP
+  se descarta sin escribirse.<br>
   Lo que se pulsa dentro del test de subvenciones <strong>no se mide</strong>: sus opciones incluyen
   situaciones personales delicadas y contarlas no se justifica por saber qué botón se usa más. Sí se mide
   que el test se abre.<br>

@@ -186,11 +186,34 @@ await pedir(
   { ruta: "/contexto" }
 );
 const ctxs = filas("contexto");
-comprobar("guarda las cuatro dimensiones", ctxs.length === 4, ctxs.length);
-comprobar("una fila por clase", ["navegador", "sistema", "idioma", "campana"].every((c) => ctxs.some((x) => x.clase === c)), "falta alguna");
+// Cinco: las cuatro que vienen en el envío más la recurrencia, que
+// la deduce el propio worker y existe siempre (aquí, «1.a visita»).
+comprobar("guarda una fila por dimensión recibida", ctxs.length === 5, ctxs.length);
+comprobar("una fila por clase", ["navegador", "sistema", "idioma", "campana", "recurrencia"].every((c) => ctxs.some((x) => x.clase === c)), "falta alguna");
+// Un envío sin número de visita no se cuenta como primera visita:
+// eso inflaría las altas. Se marca como lo que es, un hueco.
+comprobar("sin número de visita, se marca «sin dato»", ctxs.some((x) => x.clase === "recurrencia" && x.valor === "sin dato"), "mal clasificada");
 limpiar();
 await pedir({ entorno: "produccion", navegador: "Chrome", sistema: "Windows", idioma: "es-es", campana: "" }, { ruta: "/contexto" });
-comprobar("sin campaña, no crea fila vacía", filas("contexto").length === 3, filas("contexto").length);
+comprobar("sin campaña, no crea fila vacía", filas("contexto").length === 4, filas("contexto").length);
+limpiar();
+await pedir({ entorno: "produccion", navegador: "Chrome" }, { ruta: "/contexto" });
+comprobar("sin página de entrada, tampoco", !filas("contexto").some((x) => x.clase === "entrada"), "se cuela una entrada vacía");
+
+// Lo nuevo: quién vuelve. El identificador no llega nunca aquí; lo
+// que llega es por qué número de visita va y cuántos días lleva.
+limpiar();
+await pedir(
+  { entorno: "produccion", navegador: "Chrome", visita: 4, dias: 12 },
+  { ruta: "/contexto" }
+);
+const rec = filas("contexto");
+comprobar("cuatro visitas caen en el tramo 3.a a 5.a", rec.some((x) => x.clase === "recurrencia" && x.valor === "3.a a 5.a"), "mal clasificada");
+comprobar("doce días caen en «en el mes»", rec.some((x) => x.clase === "maduracion" && x.valor === "en el mes"), "mal clasificada");
+comprobar("el identificador no se guarda en ninguna parte", !rec.some((x) => String(x.valor).length > 40), "algo parece un identificador");
+limpiar();
+await pedir({ entorno: "produccion", navegador: "Chrome", visita: 1, dias: 0 }, { ruta: "/contexto" });
+comprobar("en la primera visita no hay maduración que contar", !filas("contexto").some((x) => x.clase === "maduracion"), "crea fila vacía");
 
 // --- 9 -------------------------------------------------------------
 console.log("\n9. Clics");
@@ -244,7 +267,11 @@ comprobar("con la clave correcta, 200", res.status === 200, res.status);
 comprobar("el panel no se indexa", html.includes('content="noindex'), "falta el noindex");
 comprobar("lleva barra de filtros", html.includes('form class="filtros"'), "sin filtros");
 comprobar("deja claro que no hay identificadores", html.includes("No se guarda ninguna IP"), "falta la nota");
-comprobar("explica por qué no hay recurrentes", html.includes("recurrentes"), "falta la explicación");
+// El pie del cuadro de mando tiene que avisar de las dos cosas que
+// hacen que estas cifras se malinterpreten: que solo recogen a
+// quien acepta, y que «quién vuelve» no sale de guardar a nadie.
+comprobar("avisa de que solo mide a quien acepta", html.includes("solo las necesarias"), "falta el aviso");
+comprobar("explica de dónde sale «quién vuelve»", html.includes("número al azar"), "falta la explicación");
 
 // --- 13 ------------------------------------------------------------
 console.log("\n13. Filtros");
@@ -264,6 +291,73 @@ let datos = await res.json();
 comprobar("respeta las fechas dadas", datos.filtros.desde === "2026-01-01" && datos.filtros.hasta === "2026-01-31", JSON.stringify(datos.filtros));
 comprobar("calcula los 31 días", datos.filtros.dias === 31, datos.filtros.dias);
 comprobar("y el periodo anterior, del mismo tamaño", datos.filtros.desdeAnt === "2025-12-01" && datos.filtros.hastaAnt === "2025-12-31", datos.filtros.desdeAnt + " / " + datos.filtros.hastaAnt);
+
+// --- 13 bis --------------------------------------------------------
+console.log("\n13 bis. Las entradas nuevas");
+limpiar();
+await pedir({ entorno: "produccion", ruta: "/index.html", anterior: "/precios.html" });
+comprobar("el recorrido guarda de donde venia", filas("recorrido")[0].desde === "/precios.html", "mal");
+limpiar();
+await pedir({ entorno: "produccion", ruta: "/index.html" });
+comprobar("sin anterior, se marca como entrada", filas("recorrido")[0].desde === "(entrada)", "mal");
+
+limpiar();
+await pedir({ entorno: "produccion", ruta: "/x.html", seccion: "casos" }, { ruta: "/seccion" });
+comprobar("la seccion leida se guarda", filas("secciones").length === 1, "no se guarda");
+limpiar();
+await pedir({ entorno: "produccion", ruta: "/x.html", seccion: "" }, { ruta: "/seccion" });
+comprobar("una seccion sin nombre se descarta", filas("secciones").length === 0, "se cuela");
+
+limpiar();
+await pedir(
+  { entorno: "produccion", ruta: "/x.html", ttfb: "<200ms", carga: "500ms", lcp: "2500ms", cls: "bueno", inp: "nd" },
+  { ruta: "/rendimiento" }
+);
+comprobar("se guardan las medidas con dato", filas("rendimiento").length === 4, filas("rendimiento").length);
+comprobar("«nd» no genera fila", !filas("rendimiento").some((x) => x.metrica === "inp"), "se cuela");
+
+limpiar();
+await pedir({ entorno: "produccion", form: "contact-form", paso: "abandonado", campo: "telefono" }, { ruta: "/formulario" });
+comprobar("el campo abandonado se guarda", filas("formularios")[0].campo === "telefono", "mal");
+limpiar();
+await pedir({ entorno: "produccion", form: "contact-form", paso: "inventado", campo: "x" }, { ruta: "/formulario" });
+comprobar("un paso inventado se descarta", filas("formularios").length === 0, "se cuela");
+limpiar();
+await pedir(
+  { entorno: "produccion", form: "contact-form", paso: "enviado", visita: 3, dias: 5 },
+  { ruta: "/formulario" }
+);
+comprobar("al enviar se guarda cuanto costo llegar", filas("formularios")[0].campo === "3.a a 5.a · en la semana", filas("formularios")[0].campo);
+
+limpiar();
+await pedir({ entorno: "produccion", ruta: "/x.html", tramo: "0-10s", activo: "0-10s", rebote: 1 }, { ruta: "/permanencia" });
+comprobar("la permanencia total se guarda", filas("permanencia").length === 1, "falta");
+comprobar("el tiempo activo va aparte", filas("tiempo").length === 1, "falta");
+comprobar("el rebote se anota como friccion", filas("friccion").some((x) => x.tipo === "rebote"), "falta");
+limpiar();
+await pedir({ entorno: "produccion", ruta: "/x.html", tramo: "0-10s", activo: "inventado", rebote: 0 }, { ruta: "/permanencia" });
+comprobar("un tramo activo inventado se descarta", filas("tiempo").length === 0, "se cuela");
+comprobar("sin rebote no se anota nada", filas("friccion").length === 0, "se cuela");
+
+limpiar();
+await pedir({ entorno: "produccion", ruta: "/x.html", clase: "javascript", mensaje: "x is not a function" }, { ruta: "/fallo" });
+comprobar("el error se guarda", filas("fallos").length === 1, "falta");
+limpiar();
+await pedir({ entorno: "produccion", ruta: "/x.html", clase: "javascript", mensaje: "" }, { ruta: "/fallo" });
+comprobar("un error sin mensaje se descarta", filas("fallos").length === 0, "se cuela");
+
+limpiar();
+await pedir({ entorno: "produccion", ruta: "/a.html", clase: "sector", valor: "clinica" }, { ruta: "/filtro" });
+comprobar("el filtro elegido se guarda", filas("filtros")[0].valor === "clinica", "mal");
+
+// Lo largo se recorta siempre: ni un texto de la pagina entero
+// puede acabar en la base por venir en un campo libre.
+limpiar();
+await pedir(
+  { entorno: "produccion", ruta: "/x.html", tipo: "clic-muerto", detalle: "z".repeat(500) },
+  { ruta: "/friccion" }
+);
+comprobar("el detalle se recorta", filas("friccion")[0].detalle.length === 60, filas("friccion")[0].detalle.length);
 
 // --- 14 ------------------------------------------------------------
 console.log("\n14. Envíos malformados");
@@ -317,7 +411,18 @@ comprobar(
   "se medirian opciones con datos sensibles"
 );
 comprobar("los formularios tampoco se miden al pulsar", /SIN_MEDIR = "[^"]*form/.test(codigo), "falta form en la exclusion");
-comprobar("respeta No rastrear", codigo.includes("doNotTrack"), "ignora la senal del navegador");
+// La señal «no rastrear» y el consentimiento los comprueba ahora
+// privacidad.js, que es el único que decide. Lo que hay que
+// garantizar aquí es que visitas.js no se salta esa puerta: que
+// no manda nada sin preguntar antes, y que lo pregunta también
+// dentro de enviar(), no solo al arrancar.
+comprobar("no mide sin pasar por la puerta del consentimiento", codigo.includes("vtPrivacidad.permitido()"), "no consulta el permiso");
+comprobar("cada envio vuelve a comprobar el permiso", /function enviar\([^)]*\)\s*\{\s*if \(!permiso\(\)\) return;/.test(codigo), "enviar() no lo comprueba");
+const guardian = fs.readFileSync("public/js/privacidad.js", "utf8");
+comprobar("la puerta respeta No rastrear", guardian.includes("doNotTrack"), "ignora la senal del navegador");
+comprobar("y no da permiso si la senal esta puesta", /permitido[\s\S]{0,120}!noRastrear\(\)/.test(guardian), "el permiso ignora la senal");
+comprobar("al rechazar se borra el identificador", /borrar\(ID\)/.test(guardian), "el identificador sobrevive al rechazo");
+comprobar("el identificador no sale nunca de privacidad.js", !/return \{[^}]*id:/.test(guardian), "apuntarVisita lo devuelve y podria enviarse");
 comprobar("no mide en localhost", codigo.includes('"localhost"'), "ensuciaria las cifras");
 comprobar(
   "el rol manda sobre la etiqueta al clasificar un clic",

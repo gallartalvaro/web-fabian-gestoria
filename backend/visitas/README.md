@@ -1,20 +1,29 @@
 # Medición de visitas
 
-Analítica propia de valentramites.com. **Sin cookies, sin terceros y sin guardar ni un solo
-identificador.** Vive en Cloudflare, en un Worker aparte del receptor de contactos.
+Analítica propia de valentramites.com. **Sin terceros y sin guardar ni un solo identificador en
+el servidor.** Vive en Cloudflare, en un Worker aparte del receptor de contactos.
 
 ```
 Navegador  →  Worker (valentramites-visitas)  →  D1
    │                                              │
-   └── js/visitas.js, 4 KB                        └── seis tablas de contadores
+   ├── js/privacidad.js  (la puerta)              └── catorce tablas de contadores
+   └── js/visitas.js     (solo si hay permiso)
 ```
+
+**Nada se mide sin consentimiento.** `privacidad.js` enseña el panel y guarda la respuesta;
+`visitas.js` le pregunta antes de cada envío y, si la respuesta no es que sí, no manda ni la
+página vista. De quien elige «solo las necesarias» este Worker no recibe una sola petición, así
+que **estas cifras son siempre menores que el tráfico real**: sirven para comparar unas páginas
+con otras, no para medir el crecimiento en absoluto.
 
 ## Por qué no se usa Google Analytics
 
 Esta web la publica una asesoría que vende, entre otras cosas, tratar bien los datos de sus
-clientes. Poner Google Analytics obligaría a un aviso de cookies, enviaría los datos de cada
-visitante a un tercero fuera de la UE y contradiría la política de privacidad del propio sitio.
-Medir las visitas no justifica nada de eso.
+clientes. Google Analytics enviaría los datos de cada visitante a un tercero fuera de la UE, haría
+perfiles con fines publicitarios y pondría la política de privacidad del sitio en manos de otro.
+El aviso de consentimiento hay que ponerlo igual —desde que se guarda un identificador, aunque sea
+un número al azar, el artículo 22.2 de la LSSI manda—, pero eso no es razón para regalar los datos
+de los clientes a nadie.
 
 ## El cuadro de mando
 
@@ -55,10 +64,22 @@ navegador, ni identificador de sesión. Son contadores agregados:
 | `lectura` | día · ruta · profundidad · entorno | veces |
 | `permanencia` | día · ruta · tramo · entorno | veces |
 | `contexto` | día · clase · valor · entorno | veces |
+| `recorrido` | día · desde · hasta · entorno | veces |
+| `secciones` | día · ruta · sección · entorno | veces |
+| `rendimiento` | día · ruta · métrica · tramo · entorno | veces |
+| `formularios` | día · formulario · paso · campo · entorno | veces |
+| `friccion` | día · ruta · tipo · detalle · entorno | veces |
+| `fallos` | día · ruta · clase · mensaje · entorno | veces |
+| `filtros` | día · ruta · clase · valor · entorno | veces |
+| `tiempo` | día · ruta · tramo · entorno | veces |
 
-`contexto` reúne las dimensiones de poca variedad —navegador, sistema, idioma y campaña— en una
-sola tabla, para no multiplicar las filas de `visitas`. Se cuenta **una vez por visita**, no por
-página.
+`contexto` reúne las dimensiones de poca variedad —navegador, sistema, pantalla, conexión, huso
+horario, procedencia, provincia, campaña y recurrencia— en una sola tabla, para no multiplicar las
+filas de `visitas`. Se cuenta **una vez por visita**, no por página.
+
+En `formularios`, la columna `campo` guarda el **nombre** de la casilla, nunca su contenido; y en
+el paso `enviado` guarda otra cosa: cuántas visitas y cuántos días le costó a esa persona llegar a
+escribir. Es el dato que contesta si la web convence a la primera.
 
 A partir de esto **es imposible reconstruir el recorrido de una persona concreta**, y esa es
 exactamente la intención.
@@ -70,9 +91,20 @@ al cerrar la pestaña y **nunca sale del navegador**: al Worker solo llega un s�
 `primera`. Así se distingue una visita de cinco páginas de cinco visitas, sin que el servidor sepa
 nunca quién es quién.
 
-No es una cookie, no persiste entre sesiones y no sirve para seguir a nadie entre sitios web. Por
-eso la medición no necesita banner de consentimiento: es medición de audiencia propia y agregada.
-Además, **si el navegador envía «Do Not Track» no se registra nada**.
+No es una cookie, no persiste entre sesiones y no sirve para seguir a nadie entre sitios web.
+
+### Cómo se sabe quién vuelve sin guardar quién es
+
+El navegador guarda en `localStorage` un número al azar (`vt-id`) y la cuenta de visitas
+(`vt-perfil`). **Ese número no sale nunca del navegador**: `apuntarVisita()` ni siquiera lo
+devuelve, para que no pueda colarse en un envío por descuido, y hay una prueba que lo comprueba.
+Lo único que viaja es el tramo: «3.ª a 5.ª visita», «en la semana».
+
+Por eso la base de datos sigue sin tener identificadores y sigue siendo imposible reconstruir el
+recorrido de una persona. Y por eso, aun así, hay que pedir permiso: el artículo 22.2 de la LSSI
+no habla de cookies, habla de guardar información en el equipo del usuario, y esto lo es.
+
+**Si el navegador envía «Do Not Track» no se registra nada**, haya aceptado o no.
 
 ### Lo que se descarta a propósito
 
@@ -85,11 +117,16 @@ Además, **si el navegador envía «Do Not Track» no se registra nada**.
   se usa más. Sí se mide que el test se abre y que se termina. La exclusión es la constante
   `SIN_MEDIR` de `visitas.js`, que también deja fuera los formularios.
 - **No hay coordenadas del ratón.** Con un diseño que se adapta a la pantalla no significan nada.
-- **No hay visitantes nuevos frente a recurrentes.** Exigiría dejar algo guardado en el navegador
-  de un día para otro, que es justo lo que esta web promete no hacer. El panel lo explica en el pie
-  en lugar de callarlo. Si algún día hiciera falta, se haría con un identificador rotatorio diario
-  como el de Plausible o Fathom — y habría que revisar la política de privacidad.
+- **No se guarda la ciudad**, solo el país y la provincia. En un pueblo de trescientos habitantes,
+  la ciudad más la hora ya empieza a señalar a alguien.
+- **Del formulario no se guarda ni un carácter** de lo que se escribe: solo en qué casilla se para
+  la gente y abandona.
+- **De lo que se copia se mira la forma, no el texto**: si parece un teléfono, un correo o un
+  IBAN. El contenido no se envía.
 - **Los robots declarados** no cuentan, y **en localhost no se mide**.
+- **Todo se borra a los 14 meses.** No es una promesa del texto legal: es un `cron` que corre
+  todas las madrugadas (`scheduled` en `worker.js`, `[triggers]` en `wrangler.toml`). Catorce y no
+  doce para que en enero se pueda seguir comparando con el enero anterior.
 
 ## Eventos
 

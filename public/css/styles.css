@@ -1166,7 +1166,7 @@ html:not(.js) .puerta:first-child { display: grid; }
 }
 .privacidad.is-visible { opacity: 1; transform: none; }
 
-.privacidad__titulo { font-size: 1.1rem; margin-bottom: 0.5rem; padding-right: 1.5rem; }
+.privacidad__titulo { font-size: 1.1rem; margin-bottom: 0.5rem; }
 .privacidad__texto {
   font-size: 0.88rem;
   font-weight: 300;
@@ -1190,7 +1190,30 @@ html:not(.js) .puerta:first-child { display: grid; }
   gap: 0.7rem;
   margin-top: 1.2rem;
 }
-.privacidad__botones .btn { font-size: 0.88rem; padding: 0.62rem 1.1rem; }
+/* LOS DOS BOTONES, IGUALES. No es una preferencia estetica: la
+   AEPD exige que rechazar cueste exactamente lo mismo que
+   aceptar, y un boton grande de color al lado de un enlace gris
+   ya ha costado multas. Mismo ancho, misma altura, mismo cuerpo
+   de letra y los dos con borde solido. Si alguien reduce el
+   segundo, esta cambiando la validez juridica del panel, no el
+   diseno. */
+.privacidad__botones .btn {
+  flex: 1 1 0;
+  min-width: 10.5rem;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.88rem;
+  padding: 0.62rem 1.1rem;
+}
+.privacidad__botones .btn--ghost {
+  border: 1.5px solid var(--color-ink);
+  color: var(--color-ink);
+  background: #fff;
+}
+.privacidad__botones .btn--ghost:hover {
+  background: var(--color-bg-alt);
+  color: var(--color-ink);
+}
 
 .privacidad__pie {
   margin-top: 1rem;
@@ -1200,22 +1223,6 @@ html:not(.js) .puerta:first-child { display: grid; }
 .privacidad__pie a { color: var(--color-ink-soft); text-decoration: underline; }
 .privacidad__pie a:hover { color: var(--color-accent); }
 
-.privacidad__cerrar {
-  position: absolute;
-  top: 0.55rem;
-  right: 0.7rem;
-  width: 2rem;
-  height: 2rem;
-  font: inherit;
-  font-size: 1.4rem;
-  line-height: 1;
-  border: 0;
-  background: none;
-  color: var(--color-ink-soft);
-  cursor: pointer;
-  border-radius: 50%;
-}
-.privacidad__cerrar:hover { background: var(--color-bg-alt); color: var(--color-ink); }
 
 @media (max-width: 520px) {
   .privacidad { left: 0.8rem; right: 0.8rem; bottom: 0.8rem; width: auto; }

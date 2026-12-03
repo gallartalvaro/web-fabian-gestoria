@@ -86,3 +86,118 @@ CREATE TABLE IF NOT EXISTS contexto (
   PRIMARY KEY (dia, clase, valor, entorno)
 );
 CREATE INDEX IF NOT EXISTS contexto_dia ON contexto (entorno, dia);
+
+-- ============================================================
+-- Ampliación (diciembre 2026)
+-- ------------------------------------------------------------
+-- Con el consentimiento del visitante se mide bastante más. Lo
+-- que NO cambia: aquí sigue sin haber una sola columna con un
+-- identificador. El número al azar que distingue a quien vuelve
+-- vive en el navegador del visitante y no sale de ahí; lo que
+-- llega al servidor es «esta es su tercera visita», no quién es.
+-- Por eso estas tablas siguen siendo contadores: de ninguna de
+-- ellas se puede reconstruir la navegación de una persona.
+--
+--   wrangler d1 execute valentramites-visitas --remote --file=schema.sql
+-- ============================================================
+
+-- El camino: de qué página a qué página. Con esto se ve por dónde
+-- se entra, por dónde se abandona y qué página lleva a contactar.
+CREATE TABLE IF NOT EXISTS recorrido (
+  dia     TEXT    NOT NULL,
+  desde   TEXT    NOT NULL,   -- '(entrada)' si es la primera de la visita
+  hasta   TEXT    NOT NULL,
+  entorno TEXT    NOT NULL,
+  veces   INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, desde, hasta, entorno)
+);
+CREATE INDEX IF NOT EXISTS recorrido_dia ON recorrido (entorno, dia);
+
+-- Qué secciones se leen de verdad: medio bloque en pantalla
+-- durante dos segundos. Bajar por encima no cuenta.
+CREATE TABLE IF NOT EXISTS secciones (
+  dia      TEXT    NOT NULL,
+  ruta     TEXT    NOT NULL,
+  seccion  TEXT    NOT NULL,
+  entorno  TEXT    NOT NULL,
+  veces    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, ruta, seccion, entorno)
+);
+CREATE INDEX IF NOT EXISTS secciones_dia ON secciones (entorno, dia);
+
+-- Lo rápido que va en el aparato de quien entra, por tramos.
+CREATE TABLE IF NOT EXISTS rendimiento (
+  dia     TEXT    NOT NULL,
+  ruta    TEXT    NOT NULL,
+  metrica TEXT    NOT NULL,   -- ttfb | carga | lcp | cls | inp
+  tramo   TEXT    NOT NULL,
+  entorno TEXT    NOT NULL,
+  veces   INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, ruta, metrica, tramo, entorno)
+);
+CREATE INDEX IF NOT EXISTS rendimiento_dia ON rendimiento (entorno, dia);
+
+-- El formulario, paso a paso. En "campo" va el NOMBRE de la
+-- casilla, jamás lo que se escribió dentro.
+CREATE TABLE IF NOT EXISTS formularios (
+  dia     TEXT    NOT NULL,
+  form    TEXT    NOT NULL,
+  paso    TEXT    NOT NULL,   -- empezado | invalido | abandonado | enviado
+  campo   TEXT    NOT NULL,
+  entorno TEXT    NOT NULL,
+  veces   INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, form, paso, campo, entorno)
+);
+CREATE INDEX IF NOT EXISTS formularios_dia ON formularios (entorno, dia);
+
+-- Lo que no funciona: clics repetidos, clics en cosas que parecen
+-- botones y no lo son, rebotes, y el teléfono copiado (que es lo
+-- contrario de fricción, pero se mide igual porque es un gesto).
+CREATE TABLE IF NOT EXISTS friccion (
+  dia     TEXT    NOT NULL,
+  ruta    TEXT    NOT NULL,
+  tipo    TEXT    NOT NULL,
+  detalle TEXT    NOT NULL,
+  entorno TEXT    NOT NULL,
+  veces   INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, ruta, tipo, detalle, entorno)
+);
+CREATE INDEX IF NOT EXISTS friccion_dia ON friccion (entorno, dia);
+
+-- Errores de JavaScript y recursos que no cargan. Sin esto, una
+-- página rota puede estar meses rota sin que nadie se entere.
+CREATE TABLE IF NOT EXISTS fallos (
+  dia      TEXT    NOT NULL,
+  ruta     TEXT    NOT NULL,
+  clase    TEXT    NOT NULL,   -- javascript | promesa | recurso
+  mensaje  TEXT    NOT NULL,
+  entorno  TEXT    NOT NULL,
+  veces    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, ruta, clase, mensaje, entorno)
+);
+CREATE INDEX IF NOT EXISTS fallos_dia ON fallos (entorno, dia);
+
+-- Los filtros que se eligen. El del catálogo de automatización
+-- dice a qué se dedica quien nos lee mejor que cualquier encuesta.
+CREATE TABLE IF NOT EXISTS filtros (
+  dia     TEXT    NOT NULL,
+  ruta    TEXT    NOT NULL,
+  clase   TEXT    NOT NULL,
+  valor   TEXT    NOT NULL,
+  entorno TEXT    NOT NULL,
+  veces   INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, ruta, clase, valor, entorno)
+);
+CREATE INDEX IF NOT EXISTS filtros_dia ON filtros (entorno, dia);
+
+-- Tiempo con la página de verdad delante, descontando la pestaña
+-- abierta de fondo. "permanencia" guarda el total; esta, el activo.
+CREATE TABLE IF NOT EXISTS tiempo (
+  dia     TEXT    NOT NULL,
+  ruta    TEXT    NOT NULL,
+  tramo   TEXT    NOT NULL,
+  entorno TEXT    NOT NULL,
+  veces   INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, ruta, tramo, entorno)
+);
+CREATE INDEX IF NOT EXISTS tiempo_dia ON tiempo (entorno, dia);

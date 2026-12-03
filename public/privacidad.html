@@ -149,16 +149,49 @@
         reclamación ante la Agencia Española de Protección de Datos (www.aepd.es).
       </p>
 
-      <h2 id="cookies">Cookies y datos técnicos</h2>
+      <h2 id="cookies">Cookies y medición de la visita</h2>
       <p>
-        <strong>Esta web no instala ninguna cookie</strong>, ni de analítica ni de publicidad, y no
-        emplea píxeles ni herramientas de seguimiento. Tampoco carga tipografías, mapas, vídeos ni
-        botones de redes sociales desde servidores ajenos: todo lo que compone esta página se sirve
-        desde nuestro propio dominio, de modo que su navegador no se comunica con terceros por el
-        hecho de visitarnos.
+        Esta web <strong>no instala cookies de publicidad ni de terceros</strong>, no emplea
+        píxeles de seguimiento y no carga tipografías, mapas, vídeos ni botones de redes sociales
+        desde servidores ajenos: todo lo que compone esta página se sirve desde nuestro propio
+        dominio. No compartimos nada con anunciantes ni con redes sociales, y no hacemos perfiles
+        con fines comerciales ni decisiones automatizadas sobre usted.
       </p>
       <p>
-        Lo único que se guarda en su navegador es esto, y nada de ello viaja a ningún servidor:
+        Sí medimos las visitas, con un sistema propio, para saber qué páginas se leen, cuáles no se
+        entienden y qué servicios interesan. Para hacerlo guardamos información en su navegador, y
+        por eso <strong>se lo pedimos antes</strong>: hasta que usted elige, no se guarda nada ni se
+        envía nada a ningún servidor, ni siquiera la página que está leyendo.
+      </p>
+
+      <h3>Sus dos opciones</h3>
+      <ul>
+        <li>
+          <strong>Aceptar todas.</strong> Se guarda en su navegador un número aleatorio que nos
+          permite saber que es la misma persona la que vuelve, sin saber quién es usted, y se
+          recoge lo que se detalla más abajo.
+        </li>
+        <li>
+          <strong>Solo las necesarias.</strong> No se guarda ese número ni ningún otro dato de
+          medición, y <strong>no se envía absolutamente nada</strong> a nuestro servidor: ni la
+          página vista. Solo se recuerda su propia decisión, para no volver a preguntársela.
+        </li>
+      </ul>
+      <p>
+        Las dos opciones se ofrecen con el mismo tamaño, en el mismo sitio y a un solo clic:
+        rechazar le cuesta exactamente lo mismo que aceptar. No elegir equivale a no aceptar.
+        <strong>Puede cambiar de opinión cuando quiera</strong> desde el enlace «Privacidad y
+        cookies» que hay al pie de cualquier página, o
+        <button class="legal__boton" type="button" onclick="window.vtPrivacidad &amp;&amp; window.vtPrivacidad.abrir()">abriendo
+        el panel aquí mismo</button>. Si su navegador envía la señal «No rastrear», se respeta y no
+        se mide nada, haya elegido lo que haya elegido.
+      </p>
+
+      <h3>Qué se guarda en su navegador</h3>
+      <p>
+        No son cookies en sentido técnico —usamos el almacenamiento local y el de sesión—, pero a
+        efectos del artículo 22.2 de la Ley de Servicios de la Sociedad de la Información reciben el
+        mismo trato, y por eso se le pide permiso igual.
       </p>
       <table class="legal__tabla">
         <thead>
@@ -168,19 +201,31 @@
           <tr>
             <td><code>vt-privacidad</code></td>
             <td>Almacenamiento local</td>
-            <td>Recordar si ha aceptado que se cuente su visita, para no volver a preguntárselo.</td>
+            <td>Recordar qué eligió, para no volver a preguntárselo. Es la única que se guarda si elige «solo las necesarias».</td>
             <td>12 meses</td>
           </tr>
           <tr>
-            <td><code>vt-sesion</code></td>
+            <td><code>vt-id</code></td>
+            <td>Almacenamiento local</td>
+            <td>Un número aleatorio que distingue su navegador del de otra persona. No se deduce de su IP ni de ningún dato suyo, y <strong>nunca se envía a nuestro servidor</strong>.</td>
+            <td>12 meses</td>
+          </tr>
+          <tr>
+            <td><code>vt-perfil</code></td>
+            <td>Almacenamiento local</td>
+            <td>La fecha de su primera visita y cuántas lleva. De aquí sale el único dato que viaja: «es su tercera visita».</td>
+            <td>12 meses</td>
+          </tr>
+          <tr>
+            <td><code>vt-sesion</code> y <code>vt-rec</code></td>
             <td>Almacenamiento de sesión</td>
-            <td>Saber si una página es la primera de su visita, para no contarle dos veces.</td>
+            <td>Saber qué página es la primera de esta visita y encadenar su recorrido dentro de ella.</td>
             <td>Hasta cerrar la pestaña</td>
           </tr>
           <tr>
             <td>Progreso del test</td>
             <td>Almacenamiento de sesión</td>
-            <td>No perder las opciones marcadas si navega a otra página y vuelve.</td>
+            <td>No perder las opciones marcadas en el test de subvenciones si navega a otra página y vuelve.</td>
             <td>Hasta cerrar la pestaña</td>
           </tr>
           <tr>
@@ -192,44 +237,57 @@
         </tbody>
       </table>
       <p>
-        Ninguno de ellos es una cookie ni permite seguirle entre sitios web. El primero guarda su
-        propia decisión y por eso, conforme al artículo 22.2 de la Ley de Servicios de la Sociedad
-        de la Información, está exento de consentimiento: existe precisamente para respetarla.
-      </p>
-      <p>
-        <strong>Puede cambiar de opinión cuando quiera</strong> desde el enlace «Privacidad y
-        medición» que hay al pie de cualquier página de esta web, o
-        <button class="legal__boton" type="button" onclick="window.vtPrivacidad &amp;&amp; window.vtPrivacidad.abrir()">abriendo
-        el panel aquí mismo</button>.
+        Puede borrarlo todo en cualquier momento desde las opciones de su navegador, o eligiendo
+        «solo las necesarias» en el panel: esa elección borra el número y el perfil de inmediato.
       </p>
 
-      <h2>Medición de audiencia</h2>
+      <h2>Qué se mide exactamente</h2>
       <p>
-        Contamos las visitas de esta web con un sistema propio, alojado en nuestra
-        infraestructura. <strong>No utilizamos Google Analytics ni ninguna otra herramienta de
-        terceros</strong>, y <strong>no instalamos cookies de análisis ni publicitarias</strong>.
+        Si acepta, de su visita se registran estos datos, siempre <strong>de forma agregada</strong>
+        —en contadores, no en fichas— y <strong>sin ningún identificador en nuestra base</strong>:
+      </p>
+      <ul>
+        <li>la fecha, la hora y la dirección de cada página vista, sin parámetros;</li>
+        <li>el recorrido dentro de la visita: de qué página pasa a cuál, por dónde entra y por dónde sale;</li>
+        <li>de dónde llega: si viene de un buscador, de una red social, de un asistente de IA, de un enlace o directamente, y la etiqueta de campaña del enlace si la lleva;</li>
+        <li>el país y la provincia, que deduce nuestro proveedor a partir de la dirección IP <strong>sin que esta llegue a registrarse</strong>. No se guarda la ciudad;</li>
+        <li>el navegador, el sistema operativo, el idioma, el huso horario, la calidad de la conexión, si la pantalla es táctil y su tamaño por tramos;</li>
+        <li>qué enlaces y botones se pulsan, por su texto visible; hasta dónde se baja en la página; qué secciones se quedan a la vista el tiempo suficiente para leerlas; y cuánto dura la visita;</li>
+        <li>señales de que algo no funciona: varios clics seguidos en el mismo punto, clics en elementos que parecen pulsables y no lo son, y si copia un teléfono o un correo (se detecta <em>la forma</em> de lo copiado, nunca su contenido);</li>
+        <li>del formulario de contacto: si se empieza, en qué casilla se abandona y si se envía. <strong>Nunca su contenido</strong>: ni un carácter de lo que escriba;</li>
+        <li>lo rápido que ha cargado la página en su dispositivo, por tramos;</li>
+        <li>los errores técnicos que se produzcan en su navegador;</li>
+        <li>por qué número de visita va y cuántos días han pasado desde la primera, en tramos («la semana», «el mes»).</li>
+      </ul>
+      <p>
+        <strong>Qué no se registra nunca</strong>, acepte o no: su dirección IP; el contenido de
+        ningún formulario; las coordenadas de su ratón; su ciudad; ni lo que marque dentro del test
+        de subvenciones, cuyas opciones incluyen situaciones personales sensibles y quedan
+        deliberadamente fuera de la medición —solo se cuenta que el test se abre y que se termina—.
       </p>
       <p>
-        De cada página vista se guarda únicamente, y de forma agregada: la fecha y la hora, la
-        dirección de la página (sin parámetros), el dominio desde el que se llega, el país y si
-        el dispositivo es un móvil, una tableta o un ordenador. <strong>No se almacena su
-        dirección IP</strong>, ni ningún identificador que permita reconocerle a usted o seguir
-        su recorrido: la base de datos solo contiene contadores, y a partir de ella es imposible
-        reconstruir la navegación de una persona concreta. Su dirección IP se utiliza en tránsito
-        para deducir el país y se descarta sin registrarse.
+        Como en nuestra base de datos no hay ningún identificador, sino filas con contadores,
+        <strong>no es posible reconstruir la navegación de una persona concreta</strong> ni cruzar
+        estos datos con los que usted nos facilite en el formulario de contacto.
+      </p>
+
+      <h2>Legitimación, plazos y proveedor de la medición</h2>
+      <p>
+        La base jurídica de esta medición es <strong>su consentimiento</strong>, conforme al
+        artículo 22.2 de la Ley 34/2002 (LSSI-CE) y al artículo 6.1.a del Reglamento (UE) 2016/679.
+        Puede retirarlo en cualquier momento con la misma facilidad con que lo prestó, sin que ello
+        afecte a la licitud del tratamiento anterior a la retirada.
       </p>
       <p>
-        Para no contar dos veces a quien visita varias páginas seguidas, su navegador guarda una
-        marca en el almacenamiento de sesión, que <strong>se borra al cerrar la pestaña</strong> y
-        que nunca se envía: al servidor solo llega si esa página es o no la primera de la visita.
-        No es una cookie y no permite seguirle entre sitios web.
+        Los contadores se conservan <strong>un máximo de 14 meses</strong>, plazo que permite
+        comparar un año con el anterior, y después se eliminan. Lo guardado en su navegador caduca
+        a los 12 meses, momento en el que se le vuelve a preguntar.
       </p>
       <p>
-        La base de este tratamiento es nuestro interés legítimo en conocer qué contenidos resultan
-        útiles y mejorar la web. Al tratarse de una medición de audiencia propia, agregada, sin
-        identificadores y sin cesión a terceros, no requiere su consentimiento previo. Aun así,
-        <strong>si su navegador envía la señal «No rastrear» no se registra absolutamente
-        nada</strong>.
+        La medición funciona sobre infraestructura de <strong>Cloudflare, Inc.</strong>, que actúa
+        como encargada del tratamiento con contrato conforme al artículo 28 del Reglamento. No
+        utilizamos Google Analytics ni ninguna otra herramienta de terceros, y <strong>no cedemos
+        estos datos a nadie</strong> ni los empleamos con fines publicitarios.
       </p>
 
       <h2>Transferencias internacionales</h2>

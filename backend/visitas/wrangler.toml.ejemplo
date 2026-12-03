@@ -15,3 +15,8 @@ database_id = "PONER-AQUI-EL-ID-QUE-DEVUELVA-D1-CREATE"
 
 # La clave del cuadro de mando NO va aquí: es un secreto.
 #   wrangler secret put CLAVE_PANEL
+
+# Borrado automatico de lo que pasa de 14 meses, que es lo que
+# promete la politica de privacidad.
+[triggers]
+crons = ["30 4 * * *"]
