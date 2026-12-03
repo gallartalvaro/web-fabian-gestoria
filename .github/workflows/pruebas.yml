@@ -81,6 +81,12 @@ jobs:
             sed -i 's|</body>|<div style="position:fixed;left:12px;bottom:12px;z-index:9999;background:#c08a3e;color:#10243d;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:7px 11px;border-radius:999px;box-shadow:0 4px 16px rgba(16,36,61,.25)">Copia de pruebas</div>\n</body>|' "$f"
           done
 
+          # El mapa del sitio apunta a las direcciones de producción:
+          # en la copia de pruebas no tiene sentido y además sería un
+          # mapa de otro dominio. El robots de arriba ya cierra la
+          # puerta, pero mejor que no esté.
+          rm -f _sitio/sitemap.xml
+
           # .htaccess es de Apache: en GitHub Pages no pinta nada.
           rm -f _sitio/.htaccess
 

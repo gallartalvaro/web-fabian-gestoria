@@ -1,0 +1,27 @@
+# ============================================================
+# Valentramites — instrucciones para los rastreadores
+# ============================================================
+#
+# Toda la web es pública y toda interesa que se indexe: no hay
+# zona privada, ni panel, ni buscador interno que genere
+# direcciones infinitas. De ahí que no se prohíba nada.
+#
+# Esto NO vale para la copia de pruebas: el flujo de publicación
+# de GitHub Pages sobrescribe este archivo con un "Disallow: /",
+# porque es el mismo contenido que producción y competiría con
+# ella en Google. Si algún día se cambia este archivo, repasar
+# también .github/workflows/pruebas.yml.
+#
+# Los rastreadores de los asistentes de inteligencia artificial
+# (GPTBot, ClaudeBot, PerplexityBot, Google-Extended y los demás)
+# tampoco se bloquean, y es una decisión tomada a conciencia: hoy
+# hay quien pregunta a un asistente en lugar de buscar, y que la
+# asesoría pueda salir en esa respuesta es exactamente el mismo
+# interés que salir en Google. La medición de la web ya distingue
+# ese origen, así que podrá comprobarse si trae visitas o no.
+
+User-agent: *
+Allow: /
+
+# Dónde están todas las páginas, con la fecha de su último cambio.
+Sitemap: https://valentramites.com/sitemap.xml

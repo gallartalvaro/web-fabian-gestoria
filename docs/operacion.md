@@ -33,6 +33,17 @@ ve en la pestaña *Actions* del repositorio.
    identificador en `<div class="wiz" id="wizard" data-grant="…">`.
 3. **Una tarjeta en `public/subvenciones.html`** con `data-convocatoria` y los `data-plazo`.
 4. Añadir la página a la lista de comprobación de los dos flujos de `.github/workflows/`.
+5. **Su dirección canónica en el `<head>`**, junto al `theme-color`:
+   `<link rel="canonical" href="https://valentramites.com/ayuda-….html">`. Sin ella la
+   publicación se detiene, porque el mapa del sitio saca de ahí las direcciones.
+6. **Rehacer el mapa del sitio** y guardarlo con el resto del cambio:
+
+   ```
+   node herramientas/mapa-del-sitio.mjs
+   ```
+
+   La publicación lo rehace igualmente, así que olvidarlo no rompe nada; es solo para que el
+   archivo del repositorio diga la verdad.
 
 Los plazos se calculan solos: no escriba «quedan N días» en ningún texto.
 
@@ -57,6 +68,9 @@ de las demás páginas, para no dejar un 404. Si queda alguna referencia suelta,
 detiene en vez de subir enlaces rotos.
 
 En la copia de revisión sí se ve, que es de lo que se trata. Para publicarla, borre el comentario.
+
+Tampoco entra en el mapa del sitio: anunciar al buscador una página que no se publica es
+ofrecerle un 404. La publicación lo comprueba y se detiene si el mapa y las páginas no cuadran.
 
 Ahora mismo no lo lleva ninguna página. Lo llevaron el aviso legal y las condiciones mientras
 les faltaban datos, hasta el 1 de octubre de 2026.

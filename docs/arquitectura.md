@@ -128,9 +128,27 @@ Detalle y criterios en [vigilancia/README.md](../vigilancia/README.md).
 
 Dos ramas, explicado en [operacion.md](operacion.md#publicar).
 
-Tres salvaguardas antes de subir nada a producción: que estén todas las páginas y el `.htaccess`,
-que las pruebas del receptor pasen, y que cada página conserve su hoja de estilos y sus guiones
-tras versionar las rutas.
+Cinco salvaguardas antes de subir nada a producción: que estén todas las páginas, el `.htaccess`,
+el `robots.txt` y el `sitemap.xml`; que las pruebas del receptor y del contador pasen; que cada
+página conserve su hoja de estilos y sus guiones tras versionar las rutas; y que el mapa del sitio
+no anuncie ninguna página que los pasos de borrador acaben de retirar.
+
+**El mapa del sitio se rehace en cada publicación** (`herramientas/mapa-del-sitio.mjs`) en lugar de
+mantenerse a mano. La lista sale de los archivos que hay en `public/` y la dirección de cada
+página, de su propia etiqueta `<link rel="canonical">`; la fecha, del último commit que la tocó.
+Así no puede quedarse corto al añadir una convocatoria, que es exactamente como se estropean los
+mapas del sitio. Si una página no declara su canónica, la publicación se detiene.
+
+**Las cabeceras de seguridad viven en `public/.htaccess`**: HSTS a un año (sin `includeSubDomains`
+ni `preload`, y el motivo está escrito allí), `Permissions-Policy` negando los permisos que la web
+no usa, y una política de contenido que restringe a dónde pueden salir los datos del formulario.
+Esa política lleva `'unsafe-inline'` en los guiones porque las páginas llevan guiones escritos
+dentro del HTML y Hostinger sirve archivos estáticos, sin forma de generar un «nonce» por petición.
+Está dicho sin adornos en el propio archivo: hoy no protege de un guion inyectado en el HTML.
+
+**www redirige a la dirección sin www.** Hasta ahora `www.valentramites.com` respondía 200 y servía
+la web entera por segunda vez: dos sitios con el mismo contenido compitiendo en Google y repartiendo
+entre ambos los enlaces que recibiera la asesoría.
 
 **Las rutas de CSS y JS se versionan en cada publicación** (`styles.css?v=3405163`) porque la CDN
 de Hostinger cachea con agresividad. Sin eso, un cambio de plazo tardaba días en llegar a quien

@@ -23,6 +23,12 @@ jobs:
     steps:
       - name: Descargar el repositorio
         uses: actions/checkout@v4
+        with:
+          # El historial completo, no solo el último commit: el mapa
+          # del sitio saca la fecha de cada página del commit que la
+          # tocó por última vez, y con una copia superficial esas
+          # fechas no existen.
+          fetch-depth: 0
 
       - name: Comprobar que el sitio está completo
         run: |
@@ -50,14 +56,27 @@ jobs:
                         ayuda-madrid-cheque-innovacion.html; do
             test -f "$pagina" || { echo "Falta public/$pagina"; exit 1; }
           done
-          test -f .htaccess || { echo "Falta public/.htaccess"; exit 1; }
-          echo "Las veinticinco páginas y el .htaccess están en su sitio."
+          for suelto in .htaccess robots.txt sitemap.xml; do
+            test -f "$suelto" || { echo "Falta public/$suelto"; exit 1; }
+          done
+          echo "Las veinticinco páginas, el .htaccess, el robots y el mapa están en su sitio."
 
       - name: Probar el receptor de contactos
         run: node backend/test-worker.mjs
 
       - name: Probar el contador de visitas
         run: node backend/visitas/test-visitas.mjs
+
+      - name: Rehacer el mapa del sitio
+        run: |
+          # Se vuelve a generar en cada publicación en lugar de subir
+          # el archivo tal cual: así la fecha de cada página es la del
+          # commit que la cambió de verdad, y no la del día en que a
+          # alguien se le ocurrió regenerarlo a mano. El guion falla
+          # si alguna página no declara su dirección canónica.
+          node herramientas/mapa-del-sitio.mjs
+          echo "---"
+          grep -c '<loc>' public/sitemap.xml
 
       - name: Comprobar que hay credenciales de FTP
         id: credenciales
@@ -206,6 +225,25 @@ jobs:
           done
           echo "Rutas correctas en todas las páginas:"
           grep -o 'href="css/[^"]*"' index.html | head -2
+
+          # Y que el mapa no anuncie una página que los pasos de
+          # arriba acaban de retirar: sería un 404 servido en bandeja
+          # al buscador.
+          python3 - <<'PY'
+          import pathlib, re, sys
+          mapa = pathlib.Path("sitemap.xml").read_text(encoding="utf-8")
+          faltan = []
+          for loc in re.findall(r"<loc>([^<]+)</loc>", mapa):
+              nombre = loc.rsplit("/", 1)[1] or "index.html"
+              if not pathlib.Path(nombre).exists():
+                  faltan.append(loc)
+          if faltan:
+              print("El mapa anuncia páginas que no se publican:")
+              for f in faltan:
+                  print("  ·", f)
+              sys.exit(1)
+          print("El mapa del sitio solo anuncia páginas que existen.")
+          PY
 
       - name: Subir por FTP a la raíz del dominio
         if: steps.credenciales.outputs.listo == 'si'

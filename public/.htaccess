@@ -29,7 +29,7 @@ AddDefaultCharset UTF-8
 # contienen secretos, pero no hay motivo para servirlos.
 # ------------------------------------------------------------
 <IfModule mod_alias.c>
-  RedirectMatch 404 ^/(backend|\.github|\.claude|\.git)(/|$)
+  RedirectMatch 404 ^/(backend|herramientas|vigilancia|docs|marca|\.github|\.claude|\.git)(/|$)
   RedirectMatch 404 \.(md|mjs|toml|ejemplo|yml|yaml)$
   RedirectMatch 404 ^/(package\.json|wrangler\.toml|\.dev\.vars)$
 </IfModule>
@@ -55,11 +55,97 @@ AddDefaultCharset UTF-8
   ExpiresByType image/webp                "access plus 30 days"
   # Las tipografías no cambian nunca y su nombre es fijo.
   ExpiresByType font/woff2                "access plus 1 year"
+  # El mapa del sitio y el robots se consultan poco y conviene que
+  # un cambio llegue pronto al buscador.
+  ExpiresByType application/xml           "access plus 1 hour"
+  ExpiresByType text/plain                "access plus 1 hour"
 </IfModule>
 
+# ------------------------------------------------------------
+# Cabeceras de seguridad
+# ------------------------------------------------------------
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Obliga al navegador a usar HTTPS durante un año, sin tener que
+  # pasar antes por la redirección. Cierra el hueco de la primera
+  # visita, que es por donde se cuela quien está en la misma red
+  # wifi: con la redirección sola, esa primera petición sale en
+  # claro y puede ser interceptada.
+  #
+  # A conciencia, SIN "includeSubDomains" y SIN "preload":
+  #   · includeSubDomains obligaría a HTTPS a cualquier subdominio
+  #     que se cree en el futuro. Hoy solo existe www y tiene
+  #     certificado, pero el día que se monte algo en un
+  #     subdominio sin certificado quedaría inaccesible durante un
+  #     año en los navegadores que ya hubieran visitado la web, y
+  #     no hay forma de deshacerlo a la carrera.
+  #   · preload es prácticamente irreversible: va cocido en el
+  #     navegador y salir de la lista tarda meses.
+  # Se puede activar más adelante, pero conviene hacerlo a
+  # sabiendas, no de rebote.
+  Header always set Strict-Transport-Security "max-age=31536000"
+
+  # La web no usa cámara, ni micrófono, ni ubicación, ni sensores,
+  # ni pagos. Si algún día un guion de terceros lo intentara —o
+  # alguien colara uno—, el navegador se lo niega sin preguntar al
+  # visitante. Que no se pida es mejor que decir que no.
+  #
+  # La lista solo trae permisos que los navegadores reconocen hoy:
+  # 'ambient-light-sensor' y 'battery' se probaron y Chrome los
+  # rechaza con un aviso en la consola. Un permiso que el
+  # navegador no entiende no niega nada y, de paso, ensucia la
+  # consola en cada carga de cada página.
+  Header always set Permissions-Policy "accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()"
+
+  # Nadie puede meter la web dentro de un marco. Es la defensa
+  # contra el "clickjacking": una web ajena que incrusta esta
+  # invisible encima de otra cosa para que el visitante pulse sin
+  # saber dónde pulsa. frame-ancestors lo hace en los navegadores
+  # de ahora; X-Frame-Options, en los antiguos que aún no lo leen.
+  Header always set X-Frame-Options "DENY"
+
+  # Al abrir un enlace externo (WhatsApp, sedes electrónicas), la
+  # pestaña nueva queda sin referencia a esta: no puede leerla ni
+  # redirigirla.
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+
+  # ----------------------------------------------------------
+  # Política de contenido
+  # ----------------------------------------------------------
+  # Esto es lo que convierte una inyección de código en nada: el
+  # navegador solo ejecuta y solo carga lo que figure aquí.
+  #
+  #   default-src 'self'   nada de fuera, salvo lo que se detalle
+  #   connect-src          únicamente los dos workers propios: el
+  #                        que recibe el formulario y el que cuenta
+  #                        las visitas. Si alguien lograra colar
+  #                        código, no podría enviar los datos del
+  #                        formulario a ningún otro sitio.
+  #   img-src ... data:    las casillas de los formularios llevan
+  #                        la marca de verificación como SVG
+  #                        incrustado en el CSS (data:)
+  #   frame-ancestors/
+  #   form-action/
+  #   base-uri/object-src  sin marcos, el formulario no puede
+  #                        apuntar fuera, nadie puede cambiar la
+  #                        dirección base de la página ni cargar
+  #                        complementos
+  #
+  # 'unsafe-inline' en los guiones es una concesión real y hay que
+  # decirlo claro: las 25 páginas llevan guiones escritos dentro
+  # del HTML (el arranque y los datos estructurados), y Hostinger
+  # sirve archivos estáticos, sin forma de generar un "nonce"
+  # distinto en cada petición. Mientras eso siga así, esta
+  # política no protege de un guion inyectado dentro del propio
+  # HTML; sí impide que se cargue uno de fuera, que se incruste la
+  # web en un marco, que el formulario se redirija a un tercero y
+  # que los datos salgan a cualquier dirección que no sean los dos
+  # workers. Para cerrarlo del todo habría que sacar esos guiones
+  # a archivos aparte y entonces quitar 'unsafe-inline' de aquí.
+  Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://valentramites-leads.gallart-alvaro.workers.dev https://valentramites-visitas.gallart-alvaro.workers.dev; manifest-src 'self'; upgrade-insecure-requests"
+
   <FilesMatch "\.(html|css|js)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
@@ -70,15 +156,32 @@ AddDefaultCharset UTF-8
 </IfModule>
 
 # ------------------------------------------------------------
-# PENDIENTE: activar cuando el dominio propio esté apuntando a
-# Hostinger y tenga el certificado emitido. Antes de eso, una
-# redirección puede dejar la web inaccesible.
+# Una sola dirección para cada página
+# ------------------------------------------------------------
+# El dominio ya está en Hostinger y con certificado emitido, así
+# que esto se puede activar. Hacía falta: www.valentramites.com
+# respondía 200 y servía la web entera por segunda vez. Para
+# Google eran dos sitios con el mismo contenido compitiendo entre
+# sí, y los enlaces que reciba la asesoría se reparten entre los
+# dos en lugar de sumarse.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # www → sin www, de un salto y ya cifrado.
+  RewriteCond %{HTTP_HOST} ^www\.valentramites\.com$ [NC]
+  RewriteRule ^ https://valentramites.com%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# De http:// a https:// se encarga ya la capa de Hostinger, que
+# responde 301 antes de llegar aquí (comprobado). Por eso NO se
+# añade la regla equivalente: con un servidor detrás de un proxy
+# que termina el TLS, %{HTTPS} llega como "off" aunque el
+# visitante venga por HTTPS, y la regla se redirige a sí misma
+# sin parar. Si algún día se quita la capa de Hostinger y hubiera
+# que ponerla, tendría que ser con la comprobación de la cabecera
+# del proxy, así:
 #
-# <IfModule mod_rewrite.c>
-#   RewriteEngine On
 #   RewriteCond %{HTTPS} !=on
+#   RewriteCond %{HTTP:X-Forwarded-Proto} !https
 #   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-#   RewriteCond %{HTTP_HOST} ^www\.valentramites\.com$ [NC]
-#   RewriteRule ^ https://valentramites.com%{REQUEST_URI} [L,R=301]
-# </IfModule>
 # ------------------------------------------------------------
