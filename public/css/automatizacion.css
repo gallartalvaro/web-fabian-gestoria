@@ -169,9 +169,75 @@
 /* ===== Ficha de cada agente ===== */
 .agentes { padding-top: clamp(2.5rem, 5vw, 4rem); }
 
+/* ----- Las pestañas de los cinco agentes -----
+   Los cinco iban antes uno detrás de otro: casi ocho pantallas de
+   desplazamiento para pasar de largo por cuatro de ellos. En
+   pestañas se ve el que interesa.
+
+   Sin JavaScript no hay pestañas y se ven los cinco seguidos, que
+   es como estaba: por eso el escondite cuelga de .js y no está
+   suelto. Google lee los cinco en los dos casos, porque los cinco
+   están escritos en el HTML. */
+.agentes__tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  /* En móvil no caben cinco: se deslizan de lado en vez de
+     amontonarse en cinco filas que empujan el contenido. */
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding-bottom: 0.4rem;
+}
+.atab {
+  flex: 1 1 0;
+  min-width: 9.5rem;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.85rem 1rem;
+  text-align: left;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  font-family: var(--font-body);
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+.atab:hover { color: var(--color-ink); border-bottom-color: var(--color-line); }
+.atab__num {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+.atab__title { font-size: 0.93rem; font-weight: 600; line-height: 1.25; }
+.atab.is-active {
+  color: var(--color-ink);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+}
+
 .agente { padding: clamp(2.5rem, 5vw, 4rem) 0; }
 .agente + .agente { border-top: 1px solid var(--color-line); }
 .agente:target { scroll-margin-top: calc(var(--header-h) + 20px); }
+
+/* Con JS solo se ve el agente elegido; sin JS se ven los cinco. */
+.js .agente { display: none; }
+.js .agente.is-active { display: block; animation: panel-in 0.4s ease both; }
+.js .agente { padding-top: clamp(1.6rem, 3vw, 2.2rem); }
+.js .agente + .agente { border-top: 0; }
+/* El panel recibe el foco al llegar desde el índice; el recuadro del
+   navegador alrededor de una sección entera no aporta nada. */
+.js .agente:focus { outline: none; }
+.js .agente:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 6px; }
 
 .agente__cabecera { max-width: 62ch; }
 .agente__num {
@@ -1379,6 +1445,32 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-ink-soft) !important;
+}
+
+/* El boton de ver el catalogo entero. Va centrado y con el mismo
+   trazo discontinuo que el de las demostraciones: dice "aqui hay
+   mas" sin competir con los botones de contacto, que son los que
+   de verdad tienen que destacar en esta pagina. */
+.casos__mas {
+  margin-top: 2rem;
+  text-align: center;
+}
+.casos__ampliar {
+  padding: 0.75rem 1.6rem;
+  border: 1.5px dashed rgba(16, 36, 61, 0.25);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+.casos__ampliar:hover {
+  color: var(--color-ink);
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
 }
 
 /* ----- Antes y después ----- */

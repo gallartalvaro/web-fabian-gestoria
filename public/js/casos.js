@@ -12,6 +12,13 @@
    clínicas», que es media conversación ganada cuando se manda por
    WhatsApp, y el botón de atrás del navegador deshace el filtro en
    vez de sacar al visitante de la página.
+
+   Y de entrada solo se muestran los doce primeros. Sesenta y ocho
+   fichas seguidas son casi seis pantallas de nada que leer: quien
+   llega no las lee, las sobrevuela, y de paso entierra lo que
+   viene después. Doce bastan para que se entienda de qué va el
+   catálogo; el que quiera verlos todos tiene el botón, y el que
+   filtre por lo suyo verá su lista entera si cabe.
    ============================================================ */
 (function () {
   "use strict";
@@ -24,9 +31,22 @@
   var cuenta = seccion.querySelector(".casos__cuenta");
   var vacio = seccion.querySelector(".casos__vacio");
   var casos = [].slice.call(seccion.querySelectorAll(".caso"));
+  var lista = seccion.querySelector(".casos__lista");
+  var ampliar = seccion.querySelector(".casos__ampliar");
   if (!chips.length || !casos.length) return;
 
+  // Cuatro filas de tres en pantalla ancha. En móvil la rejilla es
+  // de una sola columna, así que doce fichas son doce filas y casi
+  // cuatro pantallas: allí se enseñan seis.
+  var TANDA = 12;
+  try {
+    if (window.matchMedia("(max-width: 640px)").matches) TANDA = 6;
+  } catch (e) {
+    /* Navegador sin matchMedia: se queda en doce. */
+  }
+
   var areaActiva = "todas";
+  var ampliado = false;
 
   /* El recuento de cada pastilla se calcula aquí, no se escribe a
      mano en el HTML: así no se queda desfasado cuando se añada o
@@ -81,14 +101,72 @@
     var visibles = 0;
     casos.forEach(function (caso) {
       var ok = encaja(caso);
-      caso.hidden = !ok;
-      if (ok) visibles++;
+      if (!ok) {
+        caso.hidden = true;
+        return;
+      }
+      visibles++;
+      if (ampliado || visibles <= TANDA) {
+        caso.hidden = false;
+      } else {
+        // "until-found" en vez de ocultarlo del todo: Ctrl+F lo
+        // sigue encontrando y el navegador lo despliega solo. Donde
+        // no esté soportado se comporta como un hidden normal, y
+        // para eso está el aviso de abajo en beforematch.
+        caso.hidden = "until-found";
+      }
     });
 
+    var mostrados = ampliado ? visibles : Math.min(visibles, TANDA);
+
     if (cuenta) {
-      cuenta.textContent = visibles === 1 ? "1 caso" : visibles + " casos";
+      if (visibles === 1) cuenta.textContent = "1 caso";
+      else if (mostrados < visibles) {
+        cuenta.textContent = mostrados + " de " + visibles + " casos";
+      } else cuenta.textContent = visibles + " casos";
     }
+
+    if (ampliar) {
+      // El botón solo aparece si hay algo que ampliar. Un filtro que
+      // deja catorce casos no necesita botón para cuatro de ellos...
+      // pero uno que deja cuarenta, sí.
+      ampliar.hidden = visibles <= TANDA;
+      ampliar.setAttribute("aria-expanded", String(ampliado));
+      ampliar.textContent = ampliado
+        ? "Ver menos casos"
+        : "Ver los " + visibles + " casos";
+    }
+
     if (vacio) vacio.hidden = visibles > 0;
+  }
+
+  /* ---------- Ver todos, y volver a plegarlos ---------- */
+
+  if (ampliar) {
+    ampliar.hidden = false;
+    ampliar.addEventListener("click", function () {
+      ampliado = !ampliado;
+      filtrar();
+      if (!ampliado) {
+        // Al plegar, el visitante se quedaría a mitad de la página
+        // mirando una sección que ya no está: se le devuelve al
+        // principio del catálogo.
+        seccion.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+      ampliar.focus();
+    });
+  }
+
+  // Si alguien busca con Ctrl+F una ficha de las plegadas, el
+  // navegador avisa antes de enseñarla. Se aprovecha para abrir el
+  // catálogo entero: así el contador y el botón dicen la verdad en
+  // vez de quedarse diciendo "12 de 68" con trece a la vista.
+  if (lista) {
+    lista.addEventListener("beforematch", function () {
+      if (ampliado) return;
+      ampliado = true;
+      filtrar();
+    });
   }
 
   /* ---------- La dirección ---------- */

@@ -353,8 +353,37 @@
   <!-- ===================== AGENTE 01 ===================== -->
   <section class="section agentes">
     <div class="container">
+      <div class="agentes__tabs" role="tablist" aria-label="Los cinco agentes">
+        <button class="atab is-active" role="tab" type="button" data-agente="01"
+                id="tab-agente-01" aria-controls="agente-01" aria-selected="true">
+          <span class="atab__num">01</span>
+          <span class="atab__title">Atención y comercial</span>
+        </button>
+        <button class="atab" role="tab" type="button" data-agente="02"
+                id="tab-agente-02" aria-controls="agente-02" aria-selected="false" tabindex="-1">
+          <span class="atab__num">02</span>
+          <span class="atab__title">Agenda y reservas</span>
+        </button>
+        <button class="atab" role="tab" type="button" data-agente="03"
+                id="tab-agente-03" aria-controls="agente-03" aria-selected="false" tabindex="-1">
+          <span class="atab__num">03</span>
+          <span class="atab__title">Administración</span>
+        </button>
+        <button class="atab" role="tab" type="button" data-agente="04"
+                id="tab-agente-04" aria-controls="agente-04" aria-selected="false" tabindex="-1">
+          <span class="atab__num">04</span>
+          <span class="atab__title">Conocimiento interno</span>
+        </button>
+        <button class="atab" role="tab" type="button" data-agente="05"
+                id="tab-agente-05" aria-controls="agente-05" aria-selected="false" tabindex="-1">
+          <span class="atab__num">05</span>
+          <span class="atab__title">Ventas y CRM</span>
+        </button>
+      </div>
 
-      <article class="agente reveal" id="agente-01">
+
+      <article class="agente reveal is-active" id="agente-01" role="tabpanel"
+               aria-labelledby="tab-agente-01" data-agente="01" tabindex="0">
         <div class="agente__cabecera">
           <p class="agente__num">01</p>
           <h3>Agente de atención y comercial</h3>
@@ -404,7 +433,8 @@
       </article>
 
       <!-- ===================== AGENTE 02 ===================== -->
-      <article class="agente reveal" id="agente-02">
+      <article class="agente reveal" id="agente-02" role="tabpanel"
+               aria-labelledby="tab-agente-02" data-agente="02" tabindex="0">
         <div class="agente__cabecera">
           <p class="agente__num">02</p>
           <h3>Agente de agenda y reservas</h3>
@@ -453,7 +483,8 @@
       </article>
 
       <!-- ===================== AGENTE 03 ===================== -->
-      <article class="agente reveal" id="agente-03">
+      <article class="agente reveal" id="agente-03" role="tabpanel"
+               aria-labelledby="tab-agente-03" data-agente="03" tabindex="0">
         <div class="agente__cabecera">
           <p class="agente__num">03</p>
           <h3>Agente de administración</h3>
@@ -502,7 +533,8 @@
       </article>
 
       <!-- ===================== AGENTE 04 ===================== -->
-      <article class="agente reveal" id="agente-04">
+      <article class="agente reveal" id="agente-04" role="tabpanel"
+               aria-labelledby="tab-agente-04" data-agente="04" tabindex="0">
         <div class="agente__cabecera">
           <p class="agente__num">04</p>
           <h3>Agente de conocimiento interno</h3>
@@ -551,7 +583,8 @@
       </article>
 
       <!-- ===================== AGENTE 05 ===================== -->
-      <article class="agente reveal" id="agente-05">
+      <article class="agente reveal" id="agente-05" role="tabpanel"
+               aria-labelledby="tab-agente-05" data-agente="05" tabindex="0">
         <div class="agente__cabecera">
           <p class="agente__num">05</p>
           <h3>Agente de ventas y CRM</h3>
@@ -656,7 +689,7 @@
         vocabulario.
       </p>
 
-      <ul class="casos__lista">
+      <ul class="casos__lista" id="casos-lista">
 
         <li class="caso" data-area="atencion" data-sector="taller clinica hosteleria comercio obra">
           <p class="caso__num">01</p>
@@ -1075,6 +1108,11 @@
         </li>
 
       </ul>
+
+      <p class="casos__mas">
+        <button class="casos__ampliar" type="button" aria-expanded="false"
+                aria-controls="casos-lista" hidden>Ver los 68 casos</button>
+      </p>
 
       <p class="section__lead reveal" style="margin-top:2.4rem">
         Si lo suyo no está en la lista, probablemente también se pueda. Estos 68 son los que se
