@@ -340,6 +340,21 @@ a, button, summary, label, select, [role="tab"], [role="button"] {
   transform: translateY(-2px);
 }
 
+/* Comercio exterior y vehiculos siguen haciendose y siguen aqui,
+   pero en segundo plano: el despacho quiere que la conversacion
+   empiece por fiscal, tramites y automatizacion. Se apagan, no se
+   esconden —quien venia buscandolos los encuentra igual— y al
+   pasar por encima recuperan todo el contraste. */
+.chip--secundario {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.72);
+  font-weight: 400;
+}
+.chip--secundario svg { color: rgba(232, 198, 141, 0.55); }
+.chip--secundario:hover { color: #fff; }
+.chip--secundario:hover svg { color: #e8c68d; }
+
 /* ===== Secciones ===== */
 .section { padding: clamp(4rem, 8vw, 6.5rem) 0; }
 .section--alt { background: var(--color-bg-alt); }
