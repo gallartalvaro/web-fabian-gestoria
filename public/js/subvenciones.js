@@ -540,12 +540,16 @@
     if (r.revisar.length) caja.appendChild(bloque("Puntos a resolver antes de solicitar", r.revisar, "aviso"));
 
     if (r.estado === "apto") {
+      // La mayoría de convocatorias solo admiten sede electrónica con
+      // firma digital, pero no todas: las que tienen otra vía lo dicen
+      // en su propio campo `pasoSiguiente`.
       caja.appendChild(
         el(
           "p",
           "res__texto",
-          "Según sus respuestas cumple los requisitos que exige la convocatoria. El siguiente paso es " +
-            "reunir la documentación y presentar la solicitud en la sede electrónica, que solo admite firma digital."
+          ayuda.pasoSiguiente ||
+            "Según sus respuestas cumple los requisitos que exige la convocatoria. El siguiente paso es " +
+              "reunir la documentación y presentar la solicitud en la sede electrónica, que solo admite firma digital."
         )
       );
     } else if (r.estado === "revisar") {

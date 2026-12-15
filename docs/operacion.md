@@ -47,12 +47,41 @@ ve en la pestaña *Actions* del repositorio.
 
 Los plazos se calculan solos: no escriba «quedan N días» en ningún texto.
 
+> **Si la convocatoria admite presentación sin certificado digital** —con asistencia de
+> funcionario habilitado, o en papel— añada al objeto un campo `pasoSiguiente` con el texto
+> que debe salir en el resultado del test. Sin ese campo se usa el de siempre, que dice que
+> la sede solo admite firma digital, y que es cierto en casi todas pero no en todas.
+
 > **Si el plazo todavía no tiene fecha** —típico de las municipales: «20 días desde la
 > publicación en el BOP»— ponga `plazo: { inicio: null, fin: null, nota: "…" }` y en el HTML
 > un `data-plazo` **sin** `data-inicio` ni `data-fin`, con `data-nota`. La convocatoria se
 > anuncia como «Pendiente de apertura» y el test sigue funcionando. No invente una fecha.
 
 Criterio de redacción del test: ver [decisiones.md](decisiones.md#el-test-no-descarta-a-la-ligera).
+
+## Retirar una convocatoria cerrada
+
+La web no deja desfasada una convocatoria cuyo plazo ha vencido: la tarjeta desaparece sola del
+listado dos días después del cierre. Lo que sigue en pie es la ficha, que ya no enlaza nadie
+pero que Google tiene indexada. Cuando toque hacer limpieza:
+
+1. **Borrar la página** `public/ayuda-….html`.
+2. **Borrar su objeto** de `public/js/subvenciones-data.js` y **su tarjeta** de
+   `public/subvenciones.html`.
+3. **Quitar la página de la lista de comprobación** de los dos flujos de `.github/workflows/`,
+   y cuadrar el número que dice el mensaje final.
+4. **Añadir su nombre al `RedirectMatch 301`** de `public/.htaccess`, en el bloque
+   «Convocatorias retiradas». Quien llegue desde Google o desde un enlace guardado verá el
+   listado con las que sí están en plazo, en lugar de un 404.
+5. **Rehacer el mapa del sitio**: `node herramientas/mapa-del-sitio.mjs`.
+
+No hace falta guardar copia: casi todas estas ayudas se vuelven a convocar al año siguiente, y
+el texto de la ficha anterior sigue en el historial de git. Para recuperarlo:
+
+```
+git log --diff-filter=D --name-only -- public/ayuda-….html
+git show <commit>^:public/ayuda-….html > public/ayuda-….html
+```
 
 ## Dejar una página fuera de producción
 

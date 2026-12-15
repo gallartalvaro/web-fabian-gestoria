@@ -35,6 +35,19 @@ AddDefaultCharset UTF-8
 </IfModule>
 
 # ------------------------------------------------------------
+# Convocatorias retiradas
+# ------------------------------------------------------------
+# Cuando una convocatoria cierra, su ficha se borra de la web: no
+# tiene sentido mantener una página que solo dice que llega tarde.
+# Pero Google la tiene indexada y la gente la ha podido guardar,
+# así que en lugar de un 404 se manda al listado, donde verá las
+# que sí están en plazo. Al añadir una ficha nueva no hay que
+# tocar nada; al retirar una, se añade aquí su nombre.
+<IfModule mod_alias.c>
+  RedirectMatch 301 ^/ayuda-(emprende-y-concilia|hosteleria-equipamiento|emdana-emprendimiento|paiporta-emprendedores|ivace-eficiencia-energetica|primeros-pasos|paterna-cheque-emprendedor|paterna-escaparatismo|xirivella-bonos|torrent-accesibilidad|torrent-patrimonio|icex-next)\.html$ /subvenciones.html
+</IfModule>
+
+# ------------------------------------------------------------
 # Caché: la web es estática y cambia poco. El HTML no se cachea
 # para que los plazos de las convocatorias se vean al día.
 # ------------------------------------------------------------
