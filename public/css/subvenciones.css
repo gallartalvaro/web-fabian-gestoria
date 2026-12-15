@@ -233,6 +233,13 @@
   font-size: 0.85rem;
 }
 
+/* Cuando la fuente oficial es el propio formulario de solicitud no se
+   enlaza, solo se cita: la convocatoria queda identificada sin abrirle
+   a nadie la puerta de presentarla por su cuenta. */
+.datos__fuente--texto {
+  color: var(--color-ink-soft);
+}
+
 /* Aviso de plazo */
 .aviso-plazo {
   display: flex;
