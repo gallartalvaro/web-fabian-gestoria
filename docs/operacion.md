@@ -52,6 +52,14 @@ Los plazos se calculan solos: no escriba «quedan N días» en ningún texto.
 > que debe salir en el resultado del test. Sin ese campo se usa el de siempre, que dice que
 > la sede solo admite firma digital, y que es cierto en casi todas pero no en todas.
 
+> **El test se cierra solo cuando quedan menos de dos días**, porque en la mayoría de
+> convocatorias no da tiempo a reunir el expediente y aceptar el encargo sería prometer algo
+> que no se puede cumplir. Si una admite presentarse hasta el final —un formulario de sede con
+> documentos que el cliente ya tiene— póngale `margenMinimo: 0` y seguirá activa el último día.
+> Es una decisión de despacho, no técnica: con cero, quien entre el último día espera que se
+> presente ese mismo día. El valor se aplica en la ficha y en la tarjeta del listado a la vez;
+> no hay que tocar el HTML.
+
 > **Si el plazo todavía no tiene fecha** —típico de las municipales: «20 días desde la
 > publicación en el BOP»— ponga `plazo: { inicio: null, fin: null, nota: "…" }` y en el HTML
 > un `data-plazo` **sin** `data-inicio` ni `data-fin`, con `data-nota`. La convocatoria se

@@ -93,7 +93,26 @@
   // aquí, y son distintas:
   //   activa  → se puede hacer el test y aceptar el encargo
   //   visible → la tarjeta se pinta en el listado
-  function estadoPlazo(inicio, fin, nota) {
+  // Margen de una convocatoria concreta. El general son dos días, pero
+  // una puede fijar el suyo con `margenMinimo` en el catálogo: hay
+  // trámites —el alquiler de la GVA, con el contrato y los recibos ya
+  // en la mano— que se presentan el mismo día sin riesgo.
+  function margenDe(id) {
+    var a = id && window.SUBVENCIONES ? window.SUBVENCIONES[id] : null;
+    return a && typeof a.margenMinimo === "number" ? a.margenMinimo : MARGEN_MINIMO;
+  }
+
+  // De qué convocatoria habla un `[data-plazo]`: o está dentro de su
+  // tarjeta, en el listado, o la página entera es su ficha.
+  function convocatoriaDeNodo(nodo) {
+    var tarjeta = nodo.closest("[data-convocatoria]");
+    if (tarjeta) return tarjeta.dataset.convocatoria;
+    var wiz = document.querySelector("#wizard[data-grant]");
+    return wiz ? wiz.dataset.grant : null;
+  }
+
+  function estadoPlazo(inicio, fin, nota, margen) {
+    var minimo = typeof margen === "number" ? margen : MARGEN_MINIMO;
     // Sin fechas: la convocatoria está aprobada y sus bases publicadas,
     // pero el plazo no arranca hasta que el extracto sale en el
     // boletín. Se anuncia y se deja hacer el test —los requisitos ya se
@@ -140,7 +159,7 @@
     return {
       clave: "abierto",
       dias: restan,
-      activa: restan >= MARGEN_MINIMO,
+      activa: restan >= minimo,
       visible: true,
       etiqueta:
         restan === 0
@@ -148,21 +167,23 @@
           : restan === 1
           ? "Queda 1 día de plazo"
           : "Quedan " + restan + " días de plazo",
-      // Dentro del margen el plazo sigue abierto, pero decirlo así a
-      // secas al lado de un botón desactivado es contradictorio.
+      // La etiqueta corta habla del plazo, no de si aceptamos el
+      // encargo: el último día es el último día tanto si el test sigue
+      // abierto como si el margen ya lo ha cerrado.
       breve:
-        restan >= MARGEN_MINIMO
-          ? "Plazo abierto"
-          : restan === 0
-          ? "Último día"
-          : "Cierra mañana",
+        restan === 0 ? "Último día" : restan === 1 ? "Cierra mañana" : "Plazo abierto",
     };
   }
 
   // <span data-plazo data-inicio="AAAA-MM-DD" data-fin="AAAA-MM-DD">
   function pintarPlazos() {
     document.querySelectorAll("[data-plazo]").forEach(function (nodo) {
-      var e = estadoPlazo(nodo.dataset.inicio, nodo.dataset.fin, nodo.dataset.nota);
+      var e = estadoPlazo(
+        nodo.dataset.inicio,
+        nodo.dataset.fin,
+        nodo.dataset.nota,
+        margenDe(convocatoriaDeNodo(nodo))
+      );
       nodo.classList.add("estado", "estado--" + e.clave);
       nodo.textContent = nodo.dataset.plazo === "breve" ? e.breve : e.etiqueta;
 
@@ -245,6 +266,11 @@
   var preguntas = ayuda.preguntas;
   var estado = { paso: -1, respuestas: {}, resultado: null };
 
+  // El plazo de esta convocatoria, con su margen si lo tiene fijado.
+  function plazoDeLaAyuda() {
+    return estadoPlazo(ayuda.plazo.inicio, ayuda.plazo.fin, ayuda.plazo.nota, ayuda.margenMinimo);
+  }
+
   // El progreso se conserva si el visitante se va a leer la ficha
   // y vuelve, para no obligarle a repetir el test.
   var CLAVE = "test:" + ayuda.id;
@@ -281,7 +307,7 @@
 
   function render() {
     contenedor.innerHTML = "";
-    if (!estadoPlazo(ayuda.plazo.inicio, ayuda.plazo.fin, ayuda.plazo.nota).activa) return pantallaFueraDePlazo();
+    if (!plazoDeLaAyuda().activa) return pantallaFueraDePlazo();
     if (estado.paso === -1) return pantallaIntro();
     if (estado.paso < preguntas.length) return pantallaPregunta(preguntas[estado.paso]);
     return pantallaResultado();
@@ -289,7 +315,7 @@
 
   // --- Sin margen para tramitar ---
   function pantallaFueraDePlazo() {
-    var e = estadoPlazo(ayuda.plazo.inicio, ayuda.plazo.fin);
+    var e = plazoDeLaAyuda();
     var caja = el("div", "wiz__screen");
 
     var h = el("h3", "wiz__title",
@@ -357,7 +383,7 @@
     });
     caja.appendChild(btn);
 
-    var e = estadoPlazo(ayuda.plazo.inicio, ayuda.plazo.fin, ayuda.plazo.nota);
+    var e = plazoDeLaAyuda();
     if (e.clave === "cerrado") {
       caja.appendChild(
         el(
@@ -499,7 +525,7 @@
     var r = ayuda.evaluar(estado.respuestas);
     estado.resultado = r;
 
-    var plazo = estadoPlazo(ayuda.plazo.inicio, ayuda.plazo.fin, ayuda.plazo.nota);
+    var plazo = plazoDeLaAyuda();
     var caja = el("div", "wiz__screen wiz__screen--resultado res res--" + r.estado);
 
     var titulos = {

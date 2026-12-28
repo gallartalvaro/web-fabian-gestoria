@@ -29,13 +29,20 @@ window.SUBVENCIONES = {
       nota: "Diez días hábiles desde el 15 de diciembre de 2026",
     },
 
+    // La web cierra el test cuando quedan menos de dos días, porque en
+    // la mayoría de convocatorias no da tiempo a reunir el expediente.
+    // Aquí no aplica: la solicitud es un formulario de la sede con el
+    // contrato y los recibos que el solicitante ya tiene en casa, así
+    // que se acepta hasta el último día. Decisión del despacho.
+    margenMinimo: 0,
+
     // Esta convocatoria sí admite presentación sin certificado, con
     // la asistencia de personal funcionario habilitado. Decir aquí lo
     // contrario dejaría fuera justo al perfil que más la necesita.
     pasoSiguiente:
       "Según sus respuestas cumple los requisitos que exige la convocatoria. El siguiente paso es " +
       "reunir el contrato, los justificantes bancarios del alquiler desde enero de 2026 y la " +
-      "documentación de las circunstancias que puntúan, y presentar antes del 29 de diciembre. Se " +
+      "documentación de las circunstancias que puntúan, y presentar antes de que acabe el 29 de diciembre. Se " +
       "puede presentar por sede electrónica con firma digital, con la ayuda de personal funcionario " +
       "habilitado pidiendo cita en el 012, o en el registro del Servicio Territorial de Vivienda.",
 
